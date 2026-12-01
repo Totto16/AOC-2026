@@ -44,9 +44,10 @@ static void insert_if_bigger(IDType (*const max_ids)[USE_TOP_AMOUNT],
 	}
 }
 
-DayResult solve_day01(const tstr* input, const bool is_example) {
+DayResult solve_day01(const tstr* input, const bool is_example, const uint8_t part) {
 
 	UNUSED(is_example);
+	UNUSED(part);
 
 	IDMap map = TMAP_EMPTY(IDMapImpl);
 
