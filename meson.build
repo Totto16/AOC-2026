@@ -5,7 +5,7 @@ project(
         'c_std': 'c23',
         'warning_level': '3',
         'werror': true,
-        'buildtype': 'debug'
+        'buildtype': 'debug',
     },
     version: '1.0.0',
     meson_version: '>=1.2.0',
@@ -22,6 +22,18 @@ deps += dependency(
     default_options: {
         'static_string_modification_behavior': 'error',
     },
+    version: ['>=1.0.0', '<2'],
+)
+
+deps += dependency(
+    'tvec.h',
+    allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
+)
+
+deps += dependency(
+    'tmap.h',
+    allow_fallback: true,
     version: ['>=1.0.0', '<2'],
 )
 

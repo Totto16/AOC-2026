@@ -1,5 +1,6 @@
 #pragma once
 
+#include "./utils.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <tstr.h>
@@ -14,9 +15,14 @@ typedef enum : uint8_t {
 } ExamplesType;
 
 typedef struct {
+	DayResult expected;
+	tstr_static file;
+} DayExample;
+
+typedef struct {
 	ExamplesType type;
-	tstr_static first;
-	tstr_static second;
+	DayExample first;
+	DayExample second;
 } DayExamples;
 
 typedef struct {
