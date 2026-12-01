@@ -9,21 +9,40 @@
 		exit(exit_code); \
 	} while(false)
 
-typedef uint64_t IDType;
+typedef struct {
+	uint64_t id;
+} IDType;
 
 TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(IDType, id_type, size_t, IDMapImpl)
 
 TMAP_HASH_FUNC_SIG(IDType, id_type) {
-	return TMAP_HASH_SCALAR(key);
+	return TMAP_HASH_SCALAR(key.id);
 }
 
 TMAP_EQ_FUNC_SIG(IDType, id_type) {
-	return key1 == key2;
+	return key1.id == key2.id;
 }
 
 typedef TMAP_TYPENAME_MAP(IDMapImpl) IDMap;
 
 #define USE_TOP_AMOUNT 3
+
+static void insert_if_bigger(IDType (*const max_ids)[USE_TOP_AMOUNT],
+                             size_t (*const max_id_values)[USE_TOP_AMOUNT], IDType id,
+                             size_t amount, size_t start) {
+
+	for(size_t i = start; i < USE_TOP_AMOUNT; ++i) {
+		if((*max_id_values)[i] < amount) {
+			IDType old_id = (*max_ids)[i];
+			(*max_ids)[i] = id;
+
+			size_t old_max = (*max_id_values)[i];
+			(*max_id_values)[i] = amount;
+			insert_if_bigger(max_ids, max_id_values, old_id, old_max, i + 1);
+			break;
+		}
+	}
+}
 
 DayResult solve_day01(const tstr* input, const bool is_example) {
 
@@ -54,7 +73,7 @@ DayResult solve_day01(const tstr* input, const bool is_example) {
 			ERROR_TODO("can't get int from view", 1);
 		}
 
-		IDType id_type = result;
+		IDType id_type = {.id = result};
 
 		TmapInsertResult insert_result = TMAP_INSERT(IDMapImpl, &map, id_type, (size_t)1UL, false);
 
@@ -71,7 +90,8 @@ DayResult solve_day01(const tstr* input, const bool is_example) {
 	}
 
 	// don't use sort, as we just use nee the top 3 entries, so that is O(USE_TOP_AMOUNT*n) which is
-	// better then most sorting algorithms if USE_TOP_AMOUNT is small
+	// better then most sorting algorithms if USE_TOP_AMOUNT is small (note the O() notation is
+	// wrong, as it is O(USE_TOP_AMOUNT! * n)) as we do 3*2*1 potential checks (so factorial)
 
 	if(TMAP_SIZE(IDMapImpl, &map) < USE_TOP_AMOUNT) {
 		ERROR_TODO("not enough entries to get the best X", 1);
@@ -79,7 +99,11 @@ DayResult solve_day01(const tstr* input, const bool is_example) {
 
 	IDType max_ids[USE_TOP_AMOUNT];
 	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-		max_ids[i] = 0;
+		max_ids[i] = (IDType){.id = 0};
+	}
+	size_t max_id_values[USE_TOP_AMOUNT];
+	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+		max_id_values[i] = 0;
 	}
 
 	TMAP_TYPENAME_ITER(IDMapImpl)
@@ -89,19 +113,13 @@ DayResult solve_day01(const tstr* input, const bool is_example) {
 
 	while(TMAP_ITER_NEXT(IDMapImpl, &iter, &value)) {
 
-		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-			if(max_ids[i] < value.value) {
-				max_ids[i] = value.key;
-				break;
-			}
-		}
+		insert_if_bigger(&max_ids, &max_id_values, value.key, value.value, 0);
 	}
 
 	DayResult result = 1;
 	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-		if(max_ids[i] < value.value) {
-			result = result * (DayResult)max_ids[i];
-		}
+		result = result * (DayResult)max_ids[i].id;
+		fprintf(stderr, "TODO: %zu\n", max_id_values[i]);
 	}
 
 	return result;
