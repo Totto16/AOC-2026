@@ -1,10 +1,11 @@
 project(
     'AoC-2026',
-    'cpp',
+    'c',
     default_options: {
         'c_std': 'c23',
         'warning_level': '3',
         'werror': true,
+        'buildtype': 'debug'
     },
     version: '1.0.0',
     meson_version: '>=1.2.0',
@@ -26,7 +27,6 @@ deps += dependency(
 
 
 src_files = []
-header_files = []
 inc_dirs = []
 
 
@@ -40,7 +40,6 @@ compile_flags += [
 executable(
     'aoc',
     src_files,
-    header_files,
     dependencies: deps,
     cpp_args: compile_flags,
     include_directories: inc_dirs,
