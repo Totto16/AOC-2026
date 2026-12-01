@@ -120,7 +120,6 @@ DayResult solve_day01(const tstr* input, const bool is_example, const uint8_t pa
 	DayResult result = 1;
 	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
 		result = result * (DayResult)max_ids[i].id;
-		fprintf(stderr, "TODO: %zu\n", max_id_values[i]);
 	}
 
 	return result;
