@@ -3,9 +3,9 @@
 #include <tmap.h>
 #include <tvec.h>
 
-#define ERROR_TODO(exit_code) \
+#define ERROR_TODO(msg, exit_code) \
 	do { \
-		fprintf(stderr, "ERROR\n"); \
+		fprintf(stderr, "ERROR:" msg "\n"); \
 		exit(exit_code); \
 	} while(false)
 
@@ -23,21 +23,27 @@ TMAP_EQ_FUNC_SIG(IDType, id_type) {
 
 typedef TMAP_TYPENAME_MAP(IDMapImpl) IDMap;
 
+#define USE_TOP_AMOUNT 3
+
 DayResult solve_day01(const tstr* input, const bool is_example) {
 
 	UNUSED(is_example);
 
 	IDMap map = TMAP_EMPTY(IDMapImpl);
 
-	tstr_split_iter iter = tstr_split_init(tstr_as_view(input), "\n");
+	tstr_split_iter split_iter = tstr_split_init(tstr_as_view(input), "\n");
 
 	while(true) {
 		tstr_view part;
 
-		bool split_succeeded = tstr_split_next(&iter, &part);
+		bool split_succeeded = tstr_split_next(&split_iter, &part);
 
 		if(!split_succeeded) {
 			break;
+		}
+
+		if(part.len == 0) {
+			continue;
 		}
 
 		int result = 0;
@@ -45,7 +51,7 @@ DayResult solve_day01(const tstr* input, const bool is_example) {
 		bool ok = tstr_view_to_int(part, &result);
 
 		if(!ok) {
-			ERROR_TODO(1);
+			ERROR_TODO("can't get int from view", 1);
 		}
 
 		IDType id_type = result;
@@ -60,13 +66,43 @@ DayResult solve_day01(const tstr* input, const bool is_example) {
 			*entry = *entry + 1;
 
 		} else {
-			ERROR_TODO(1);
+			ERROR_TODO("invalid insert", 1);
 		}
+	}
 
-		// TODO
+	// don't use sort, as we just use nee the top 3 entries, so that is O(USE_TOP_AMOUNT*n) which is
+	// better then most sorting algorithms if USE_TOP_AMOUNT is small
+
+	if(TMAP_SIZE(IDMapImpl, &map) < USE_TOP_AMOUNT) {
+		ERROR_TODO("not enough entries to get the best X", 1);
+	}
+
+	IDType max_ids[USE_TOP_AMOUNT];
+	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+		max_ids[i] = 0;
+	}
+
+	TMAP_TYPENAME_ITER(IDMapImpl)
+	iter = TMAP_ITER_INIT(IDMapImpl, &map);
+
+	TMAP_TYPENAME_ENTRY(IDMapImpl) value;
+
+	while(TMAP_ITER_NEXT(IDMapImpl, &iter, &value)) {
+
+		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+			if(max_ids[i] < value.value) {
+				max_ids[i] = value.key;
+				break;
+			}
+		}
 	}
 
 	DayResult result = 1;
+	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+		if(max_ids[i] < value.value) {
+			result = result * (DayResult)max_ids[i];
+		}
+	}
 
 	return result;
 }
