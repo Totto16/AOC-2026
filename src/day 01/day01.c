@@ -44,10 +44,26 @@ static void insert_if_bigger(IDType (*const max_ids)[USE_TOP_AMOUNT],
 	}
 }
 
+static void insert_if_smaller(IDType (*const min_ids)[USE_TOP_AMOUNT],
+                              size_t (*const min_id_values)[USE_TOP_AMOUNT], IDType id,
+                              size_t amount, size_t start) {
+
+	for(size_t i = start; i < USE_TOP_AMOUNT; ++i) {
+		if((*min_id_values)[i] > amount) {
+			IDType old_id = (*min_ids)[i];
+			(*min_ids)[i] = id;
+
+			size_t old_min = (*min_id_values)[i];
+			(*min_id_values)[i] = amount;
+			insert_if_smaller(min_ids, min_id_values, old_id, old_min, i + 1);
+			break;
+		}
+	}
+}
+
 DayResult solve_day01(const tstr* input, const bool is_example, const uint8_t part) {
 
 	UNUSED(is_example);
-	UNUSED(part);
 
 	IDMap map = TMAP_EMPTY(IDMapImpl);
 
@@ -98,40 +114,72 @@ DayResult solve_day01(const tstr* input, const bool is_example, const uint8_t pa
 		ERROR_TODO("not enough entries to get the best X", 1);
 	}
 
-	IDType max_ids[USE_TOP_AMOUNT];
-	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-		max_ids[i] = (IDType){.id = 0};
+	if(part == 0) {
+
+		IDType max_ids[USE_TOP_AMOUNT];
+		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+			max_ids[i] = (IDType){.id = 0};
+		}
+		size_t max_id_values[USE_TOP_AMOUNT];
+		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+			max_id_values[i] = 0;
+		}
+
+		TMAP_TYPENAME_ITER(IDMapImpl)
+		iter = TMAP_ITER_INIT(IDMapImpl, &map);
+
+		TMAP_TYPENAME_ENTRY(IDMapImpl) value;
+
+		while(TMAP_ITER_NEXT(IDMapImpl, &iter, &value)) {
+
+			insert_if_bigger(&max_ids, &max_id_values, value.key, value.value, 0);
+		}
+
+		DayResult result = 1;
+		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+			result = result * (DayResult)max_ids[i].id;
+		}
+
+		return result;
+
+	} else if(part == 1) {
+		IDType min_ids[USE_TOP_AMOUNT];
+		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+			min_ids[i] = (IDType){.id = UINT64_MAX};
+		}
+		size_t max_id_values[USE_TOP_AMOUNT];
+		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+			max_id_values[i] = SIZE_MAX;
+		}
+
+		TMAP_TYPENAME_ITER(IDMapImpl)
+		iter = TMAP_ITER_INIT(IDMapImpl, &map);
+
+		TMAP_TYPENAME_ENTRY(IDMapImpl) value;
+
+		while(TMAP_ITER_NEXT(IDMapImpl, &iter, &value)) {
+
+			insert_if_smaller(&min_ids, &max_id_values, value.key, value.value, 0);
+		}
+
+		DayResult result = 1;
+		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+			result = result * (DayResult)min_ids[i].id;
+		}
+
+		return result;
+	} else {
+		return -1;
 	}
-	size_t max_id_values[USE_TOP_AMOUNT];
-	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-		max_id_values[i] = 0;
-	}
-
-	TMAP_TYPENAME_ITER(IDMapImpl)
-	iter = TMAP_ITER_INIT(IDMapImpl, &map);
-
-	TMAP_TYPENAME_ENTRY(IDMapImpl) value;
-
-	while(TMAP_ITER_NEXT(IDMapImpl, &iter, &value)) {
-
-		insert_if_bigger(&max_ids, &max_id_values, value.key, value.value, 0);
-	}
-
-	DayResult result = 1;
-	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-		result = result * (DayResult)max_ids[i].id;
-	}
-
-	return result;
 }
 
 const DayStruct day01 = {
     .input = TSTR_STATIC_LIT("input.txt"),
     .examples =
         (DayExamples){
-            .type = ExamplesTypeSeparate,
-            .first = (DayExample){.expected = 186276, .file = TSTR_STATIC_LIT("example_1.txt")},
-            .second = (DayExample){.expected = -1, .file = TSTR_STATIC_LIT("example_2.txt")},
+            .type = ExamplesTypeSingle,
+            .first = (DayExample){.expected = 186276, .file = TSTR_STATIC_LIT("example.txt")},
+            .second = (DayExample){.expected = -1, .file = TSTR_STATIC_LIT("")},
         },
     .solve_fn = solve_day01,
 };

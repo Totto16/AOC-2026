@@ -1,7 +1,7 @@
 [wrap-git]
 directory = tstr.h
 url = https://github.com/Totto16/tstr.h.git
-revision = 19db0e8027547fd25f015b7d5b50405ee10f7e12
+revision = 3028ed6f5a7d741b4fb18c126d05cecac68b5a2e
 depth = 1
 
 [provide]
