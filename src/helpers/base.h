@@ -7,7 +7,7 @@
 
 typedef int64_t DayResult;
 
-typedef DayResult (*DaySolveFn)(const tstr* input, const bool is_example);
+typedef DayResult (*DaySolveFn)(const tstr* input, const bool is_example, const uint8_t part);
 
 typedef enum : uint8_t {
 	ExamplesTypeSeparate = 0,
