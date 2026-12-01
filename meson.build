@@ -15,6 +15,16 @@ deps = []
 compile_flags = []
 
 
+deps += dependency(
+    'tstr.h',
+    allow_fallback: true,
+    default_options: {
+        'static_string_modification_behavior': 'error',
+    },
+    version: ['>=1.0.0', '<2'],
+)
+
+
 src_files = []
 header_files = []
 inc_dirs = []
