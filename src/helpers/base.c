@@ -12,17 +12,17 @@ bool run_day_by_number(size_t num) {
 		return false;
 	}
 
+	if(!can_run_day_by_number(num)) {
+		tcolored_cio_fprintf(stderr,
+		                     COLOR_RED "Day can't be run:" COLOR_YELLOW " %zu\n" COLOR_RESET, num);
+		return false;
+	}
+
 	const DayStruct* day = &(g_days[num]);
 
 	if(day->solve_fn == NULL) {
 		tcolored_cio_fprintf(stderr,
 		                     COLOR_RED "Day is undefined:" COLOR_YELLOW " %zu\n" COLOR_RESET, num);
-		return false;
-	}
-
-	if(!can_run_day_by_number(num)) {
-		tcolored_cio_fprintf(stderr,
-		                     COLOR_RED "Day can't be run:" COLOR_YELLOW " %zu\n" COLOR_RESET, num);
 		return false;
 	}
 

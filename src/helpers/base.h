@@ -67,6 +67,8 @@ extern DayStruct g_days[DAYS_IN_AOC];
 
 bool run_day_by_number(size_t num);
 
+bool can_run_day_by_number(size_t num);
+
 #define ABORT_WITH_MESSAGE(msg, ...) \
 	do { \
 		tcolored_cio_fprintf( \
