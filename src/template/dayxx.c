@@ -1,6 +1,6 @@
 #include "helpers/base.h"
 
-DayResult solve_dayXX(const tstr* input, const bool is_example) {
+DayResult solve_dayXX(const tstr* input, const bool is_example, const DayPart part) {
 
 	DayResult result = 0;
 
@@ -10,10 +10,10 @@ DayResult solve_dayXX(const tstr* input, const bool is_example) {
 const DayStruct dayXX = {
     .input = TSTR_STATIC_LIT("input.txt"),
     .examples =
-        {
+        (DayExamples){
             .type = ExamplesTypeSeparate,
-            .first = TSTR_STATIC_LIT("example_1.txt"),
-            .second = TSTR_STATIC_LIT("example_2.txt"),
+            .first = (DayExample){.expected = -1, .file = TSTR_STATIC_LIT("example_1.txt")},
+            .second = (DayExample){.expected = -1, .file = TSTR_STATIC_LIT("example_2.txt")},
         },
     .solve_fn = solve_dayXX,
 };

@@ -61,7 +61,7 @@ static void insert_if_smaller(IDType (*const min_ids)[USE_TOP_AMOUNT],
 	}
 }
 
-DayResult solve_day01(const tstr* input, const bool is_example, const uint8_t part) {
+DayResult solve_day01(const tstr* input, const bool is_example, const DayPart part) {
 
 	UNUSED(is_example);
 
@@ -114,7 +114,7 @@ DayResult solve_day01(const tstr* input, const bool is_example, const uint8_t pa
 		ERROR_TODO("not enough entries to get the best X", 1);
 	}
 
-	if(part == 0) {
+	if(part == DayPart1) {
 
 		IDType max_ids[USE_TOP_AMOUNT];
 		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
@@ -142,7 +142,7 @@ DayResult solve_day01(const tstr* input, const bool is_example, const uint8_t pa
 
 		return result;
 
-	} else if(part == 1) {
+	} else {
 		IDType min_ids[USE_TOP_AMOUNT];
 		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
 			min_ids[i] = (IDType){.id = UINT64_MAX};
@@ -168,8 +168,6 @@ DayResult solve_day01(const tstr* input, const bool is_example, const uint8_t pa
 		}
 
 		return result;
-	} else {
-		return -1;
 	}
 }
 
