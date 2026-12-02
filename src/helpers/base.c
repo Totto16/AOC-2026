@@ -140,6 +140,9 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 	                             ? (part == DayPart1 ? day->input.first : day->input.second)
 	                             : day->input.first;
 
+	RealResult expected_result =
+	    part == DayPart1 ? day->results.real.first : day->results.real.second;
+
 	tstr abs_file_path = get_abs_file_path(day_num, input_file);
 
 	if(tstr_is_null(&abs_file_path)) {
@@ -173,6 +176,20 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 	DayResult result = day->solve_fn(&content, false, part);
 
 	tstr_free(&content);
+
+	if(expected_result.has_result) {
+		if(result != expected_result.result) {
+			tcolored_cio_fprintf(
+			    stderr,
+			    COLOR_RED
+			    "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW "part" COLOR_CYAN
+			    " %zu" COLOR_RED ":" COLOR_YELLOW
+			    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
+			    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
+			    day_num, part_to_human_readable(part), expected_result.result, result);
+			return false;
+		}
+	}
 
 	tcolored_cio_fprintf(stdout,
 	                     COLOR_CYAN "Result for day " COLOR_PURPLE "%zu" COLOR_CYAN
