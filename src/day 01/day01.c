@@ -79,16 +79,12 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 			continue;
 		}
 
-		int result = 0;
+		uint64_t result = 0;
 		// TODO: support larger numbers
-		bool ok = tstr_view_to_int(part, &result);
+		bool ok = tstr_view_to_uint64_t(part, &result);
 
 		if(!ok) {
 			ABORT_WITH_MESSAGE("can't get int from view");
-		}
-
-		if(result < 0) {
-			ABORT_WITH_MESSAGE("negative int received");
 		}
 
 		IDType id_type = {.id = result};

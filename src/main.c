@@ -23,9 +23,8 @@ int main(const int argc, char const* argv[]) {
 			return 1;
 		}
 
-		int result = 0;
-		// TODO: use unsigned function in the first place
-		bool ok = tstr_view_to_int(view, &result);
+		uint64_t result = 0;
+		bool ok = tstr_view_to_uint64_t(view, &result);
 
 		if(!ok) {
 			tcolored_cio_fprintf(stderr,
@@ -35,9 +34,9 @@ int main(const int argc, char const* argv[]) {
 			return 1;
 		}
 
-		if(result < 0) {
+		if(result >= DAYS_IN_AOC) {
 			tcolored_cio_fprintf(
-			    stderr, COLOR_RED "Number is negative: " COLOR_YELLOW "%d\n" COLOR_RESET, result);
+			    stderr, COLOR_RED "Number to big: " COLOR_YELLOW "%zu\n" COLOR_RESET, result);
 			return 1;
 		}
 
@@ -46,7 +45,7 @@ int main(const int argc, char const* argv[]) {
 	}
 
 	if(run_all_days) {
-		int result = 0;
+		uint8_t result = 0;
 		for(size_t i = 0; i < DAYS_IN_AOC; ++i) {
 			if(can_run_day_by_number(i)) {
 
