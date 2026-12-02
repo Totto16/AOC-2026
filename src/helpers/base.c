@@ -1,5 +1,7 @@
 #include "./base.h"
 
+#include <unistd.h>
+
 DayStruct g_days[DAYS_IN_AOC] = {0};
 
 bool run_day_by_number(size_t num) {
@@ -15,6 +17,12 @@ bool run_day_by_number(size_t num) {
 	if(day->solve_fn == NULL) {
 		tcolored_cio_fprintf(stderr,
 		                     COLOR_RED "Day is undefined:" COLOR_YELLOW " %zu\n" COLOR_RESET, num);
+		return false;
+	}
+
+	if(!can_run_day_by_number(num)) {
+		tcolored_cio_fprintf(stderr,
+		                     COLOR_RED "Day can't be run:" COLOR_YELLOW " %zu\n" COLOR_RESET, num);
 		return false;
 	}
 
@@ -39,6 +47,33 @@ static tstr get_abs_file_path(size_t day_num, tstr_static name) {
 	}
 
 	return result;
+}
+
+static tstr get_abs_file_folder(size_t day_num) {
+	tstr result = tstr_from("");
+
+	TStrResult res = tstr_fmt(&result, "src/day %02zu", day_num);
+
+	if(res != TStrResultOk) {
+		tstr_free(&result);
+		ABORT_WITH_MESSAGE("OOM in string concatenation");
+	}
+
+	return result;
+}
+
+bool can_run_day_by_number(size_t num) {
+	if(num >= DAYS_IN_AOC) {
+		return false;
+	}
+
+	tstr abs_folder_path = get_abs_file_folder(num);
+
+	int res = access(tstr_cstr(&abs_folder_path), X_OK);
+
+	tstr_free(&abs_folder_path);
+
+	return (res == 0);
 }
 
 static bool run_example_impl(const DayStruct* const day, const size_t day_num, DayPart part) {

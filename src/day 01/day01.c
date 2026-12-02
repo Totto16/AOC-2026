@@ -87,6 +87,10 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 			ABORT_WITH_MESSAGE("can't get int from view");
 		}
 
+		if(result < 0) {
+			ABORT_WITH_MESSAGE("negative int received");
+		}
+
 		IDType id_type = {.id = result};
 
 		TmapInsertResult insert_result = TMAP_INSERT(IDMapImpl, &map, id_type, (size_t)1UL, false);
