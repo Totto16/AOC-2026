@@ -1,5 +1,7 @@
 #include "./base.h"
 
+#include <inttypes.h>
+#include <stdint.h>
 #include <unistd.h>
 
 DayStruct g_days[DAYS_IN_AOC] = {0};
@@ -29,7 +31,7 @@ bool run_day_by_number(size_t num) {
 	return run_day(day, num);
 }
 
-#define DAY_RESULT_FMT "%ld"
+#define DAY_RESULT_FMT "%" PRId64
 
 static size_t part_to_human_readable(DayPart part) {
 	return ((size_t)part) + 1;
