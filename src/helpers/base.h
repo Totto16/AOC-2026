@@ -36,5 +36,27 @@ typedef struct {
 	DaySolveFn solve_fn;
 } DayStruct;
 
-// TODO: add to global tvec of the days, and that is then scanend by main.c
-#define REGISTER_AOC_DAY(num, value)
+void run_day(const DayStruct* day);
+
+#define DAYS_IN_AOC 25
+
+extern DayStruct g_days[DAYS_IN_AOC];
+
+#define REGISTER_AOC_DAY(num, value) \
+	do { \
+		if((num) > g_days) { \
+			ABORT_WITH_MESSAGE("num is too high: %zu\n", (num)); \
+		} \
+		if((num) < 0) { \
+			ABORT_WITH_MESSAGE(("num is too low: %d\n", num)); \
+		} \
+\
+		if(g_days[(num)].solve_fn != NULL) { \
+			ABORT_WITH_MESSAGE("day %zu already defined\n", (num)); \
+		} \
+\
+		g_days[(num)] = (value); \
+\
+	} while(false)
+
+void run_day_by_number(size_t num);

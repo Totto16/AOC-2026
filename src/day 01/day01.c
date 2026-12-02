@@ -174,4 +174,4 @@ const DayStruct day01 = {
     .solve_fn = solve_day01,
 };
 
-REGISTER_AOC_DAY(1, day01)
+REGISTER_AOC_DAY(1, day01);
