@@ -3,12 +3,6 @@
 #include <tmap.h>
 #include <tvec.h>
 
-#define ERROR_TODO(msg, exit_code) \
-	do { \
-		fprintf(stderr, "ERROR:" msg "\n"); \
-		exit(exit_code); \
-	} while(false)
-
 typedef struct {
 	uint64_t id;
 } IDType;
@@ -86,7 +80,7 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 		bool ok = tstr_view_to_int(part, &result);
 
 		if(!ok) {
-			ERROR_TODO("can't get int from view", 1);
+			ABORT_WITH_MESSAGE("can't get int from view");
 		}
 
 		IDType id_type = {.id = result};
@@ -101,7 +95,7 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 			*entry = *entry + 1;
 
 		} else {
-			ERROR_TODO("invalid insert", 1);
+			ABORT_WITH_MESSAGE("invalid insert");
 		}
 	}
 
@@ -110,7 +104,7 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 	// wrong, as it is O(USE_TOP_AMOUNT! * n)) as we do 3*2*1 potential checks (so factorial)
 
 	if(TMAP_SIZE(IDMapImpl, &map) < USE_TOP_AMOUNT) {
-		ERROR_TODO("not enough entries to get the best X", 1);
+		ABORT_WITH_MESSAGE("not enough entries to get the best X");
 	}
 
 	if(part == DayPart1) {
@@ -174,4 +168,4 @@ const DayStruct day01 = {
     .solve_fn = solve_day01,
 };
 
-REGISTER_AOC_DAY(1, day01);
+REGISTER_AOC_DAY(1, day01)

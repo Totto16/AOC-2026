@@ -43,20 +43,28 @@ void run_day(const DayStruct* day);
 extern DayStruct g_days[DAYS_IN_AOC];
 
 #define REGISTER_AOC_DAY(num, value) \
-	do { \
-		if((num) > g_days) { \
-			ABORT_WITH_MESSAGE("num is too high: %zu\n", (num)); \
-		} \
-		if((num) < 0) { \
-			ABORT_WITH_MESSAGE(("num is too low: %d\n", num)); \
-		} \
+	__attribute__((constructor)) void construtcor_day_##num() { \
+		do { \
+			if((size_t)(num) > DAYS_IN_AOC) { \
+				ABORT_WITH_MESSAGE("num is too high: %zu\n", (size_t)(num)); \
+			} \
+			if((num) < 0) { \
+				ABORT_WITH_MESSAGE("num is too low: %d\n", (int)(num)); \
+			} \
 \
-		if(g_days[(num)].solve_fn != NULL) { \
-			ABORT_WITH_MESSAGE("day %zu already defined\n", (num)); \
-		} \
+			if(g_days[(num)].solve_fn != NULL) { \
+				ABORT_WITH_MESSAGE("day %zu already defined\n", (size_t)(num)); \
+			} \
 \
-		g_days[(num)] = (value); \
+			g_days[(num)] = (value); \
 \
-	} while(false)
+		} while(false); \
+	}
 
 void run_day_by_number(size_t num);
+
+#define ABORT_WITH_MESSAGE(msg, ...) \
+	do { \
+		fprintf(stderr, "ABORT [%s:%d]: " msg, __FILE__, __LINE__ __VA_OPT__(, ) __VA_ARGS__); \
+		exit(1); \
+	} while(false)

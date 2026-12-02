@@ -9,4 +9,4 @@
 # )
 # src_files += files('arguments.cpp', 'base.cpp', 'measure.cpp', 'print.hpp', 'utility.cpp')
 
-src_files += files('base.h')
+src_files += files('base.h', 'base.c')
