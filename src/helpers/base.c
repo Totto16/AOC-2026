@@ -78,13 +78,12 @@ bool can_run_day_by_number(size_t num) {
 
 static bool run_example_impl(const DayStruct* const day, const size_t day_num, DayPart part) {
 
-	tstr_static example_file =
-	    (day->examples.type == ExamplesTypeSeparate)
-	        ? (part == DayPart1 ? day->examples.first.file : day->examples.second.file)
-	        : day->examples.first.file;
+	tstr_static example_file = (day->examples.type == InputTypeSeparate)
+	                               ? (part == DayPart1 ? day->examples.first : day->examples.second)
+	                               : day->examples.first;
 
 	DayResult expected_result =
-	    part == DayPart1 ? day->examples.first.expected : day->examples.second.expected;
+	    part == DayPart1 ? day->results.example.first : day->results.example.second;
 
 	tstr abs_file_path = get_abs_file_path(day_num, example_file);
 
@@ -137,7 +136,11 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 
 static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayPart part) {
 
-	tstr abs_file_path = get_abs_file_path(day_num, day->input);
+	tstr_static input_file = (day->input.type == InputTypeSeparate)
+	                             ? (part == DayPart1 ? day->input.first : day->input.second)
+	                             : day->input.first;
+
+	tstr abs_file_path = get_abs_file_path(day_num, input_file);
 
 	if(tstr_is_null(&abs_file_path)) {
 		tcolored_cio_fprintf(
@@ -146,7 +149,7 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 		              "part" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
 		              " Couldn't resolve path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
 		              "'\n" COLOR_RESET,
-		    day_num, part_to_human_readable(part), TSTR_STATIC_FMT_ARGS(day->input));
+		    day_num, part_to_human_readable(part), TSTR_STATIC_FMT_ARGS(input_file));
 
 		return false;
 	}

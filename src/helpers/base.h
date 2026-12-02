@@ -18,27 +18,47 @@ typedef enum : bool {
 typedef DayResult (*DaySolveFn)(const tstr* input, const bool is_example, const DayPart part);
 
 typedef enum : uint8_t {
-	ExamplesTypeSeparate = 0,
-	ExamplesTypeSingle,
-} ExamplesType;
+	InputTypeSeparate = 0,
+	InputTypeSingle,
+} InputType;
 
 typedef struct {
-	DayResult expected;
-	tstr_static file;
-} DayExample;
+	InputType type;
+	tstr_static first;
+	tstr_static second;
+} DayExampleInputs;
 
 typedef struct {
-	ExamplesType type;
-	DayExample first;
-	DayExample second;
-} DayExamples;
+	InputType type;
+	tstr_static first;
+	tstr_static second;
+} DayInputs;
 
 typedef struct {
-	// TODO: allow parts to have differnt real inputs
-	// TODO: also add expected results for the real parts, as it is a god test for refactorings
-	tstr_static input;
-	DayExamples examples;
+	DayResult first;
+	DayResult second;
+} ExampleResults;
+
+typedef struct {
+	DayResult result;
+	bool has_result;
+} RealResult;
+
+typedef struct {
+	RealResult first;
+	RealResult second;
+} RealResults;
+
+typedef struct {
+	ExampleResults example;
+	RealResults real;
+} DayResults;
+
+typedef struct {
+	DayInputs input;
+	DayExampleInputs examples;
 	DaySolveFn solve_fn;
+	DayResults results;
 } DayStruct;
 
 bool run_day(const DayStruct* day, size_t day_num);
