@@ -33,6 +33,8 @@ typedef struct {
 } DayExamples;
 
 typedef struct {
+	// TODO: allow parts to have differnt real inputs
+	// TODO: also add expected results for the real parts, as it is a god test for refactorings
 	tstr_static input;
 	DayExamples examples;
 	DaySolveFn solve_fn;

@@ -1,14 +1,93 @@
 #include "helpers/base.h"
 
+#include <tvec.h>
+
+typedef enum : uint8_t {
+	ColorRed = 0,
+	ColorOrange,
+	ColorYellow,
+	ColorGreen,
+	ColorBlue,
+	ColorViolet,
+	ColorMax,
+	//
+	ColorInvalid = 0xFF
+} Color;
+
+TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(Color)
+
+typedef TVEC_TYPENAME(Color) ColorArray;
+
+static Color parse_color_from_char(const char input) {
+	switch(input) {
+		case 'r': {
+			return ColorRed;
+		}
+		case 'o': {
+			return ColorOrange;
+		}
+		case 'y': {
+			return ColorYellow;
+		}
+		case 'g': {
+			return ColorGreen;
+		}
+		case 'b': {
+			return ColorBlue;
+		}
+		case 'v': {
+			return ColorViolet;
+		}
+		default: {
+			return ColorInvalid;
+		}
+	}
+}
+
 DayResult solve_day02(const tstr* input, const bool is_example, const DayPart part) {
 
-	DayResult result = 0;
+	ColorArray colors = TVEC_EMPTY(Color);
 
-	UNUSED(input);
+	for(size_t i = 0; i < tstr_len(input); ++i) {
+
+		const char character = tstr_cstr(input)[i];
+
+		if(character == ' ' || character == '\n') {
+			continue;
+		}
+
+		Color parsed_color = parse_color_from_char(character);
+
+		if(parsed_color == ColorInvalid) {
+			ABORT_WITH_MESSAGE("invalid color char");
+		}
+
+		TvecResult push_res = TVEC_PUSH(Color, &colors, parsed_color);
+
+		if(push_res != TvecResultOk) {
+			ABORT_WITH_MESSAGE("array push OOM");
+		}
+	}
+
+	Color current_pos = ColorRed;
+	uint64_t sum = 0;
+
+	for(size_t i = 0; i < TVEC_LENGTH(Color, colors); ++i) {
+		const Color* value = TVEC_GET_AT(Color, &colors, i);
+
+		size_t travel = (((*value) + ColorMax) - current_pos) % ColorMax;
+		current_pos = *value;
+		if(travel == 0) {
+			travel = ColorMax;
+		}
+		sum += travel;
+		fprintf(stderr, "COLOR %d tarvel %zu\n", (int)*value, travel);
+	}
+
 	UNUSED(is_example);
 	UNUSED(part);
 
-	result = -42;
+	DayResult result = (DayResult)sum;
 
 	return result;
 }
@@ -18,7 +97,7 @@ const DayStruct day02 = {
     .examples =
         (DayExamples){
             .type = ExamplesTypeSeparate,
-            .first = (DayExample){.expected = -1, .file = TSTR_STATIC_LIT("example_1.txt")},
+            .first = (DayExample){.expected = 16, .file = TSTR_STATIC_LIT("example_1.txt")},
             .second = (DayExample){.expected = -1, .file = TSTR_STATIC_LIT("example_2.txt")},
         },
     .solve_fn = solve_day02,
