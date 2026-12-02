@@ -180,8 +180,8 @@ const DayStruct day02 = {
                              .second = 32,
                          },
                      .real =
-                         (RealResults){.first = (RealResult){.has_result = false, .result = -1},
-                                       .second = (RealResult){.has_result = false, .result = -1}}},
+                         (RealResults){.first = (RealResult){.has_result = true, .result = 3701},
+                                       .second = (RealResult){.has_result = true, .result = 6091}}},
 };
 
 REGISTER_AOC_DAY(2, day02)
