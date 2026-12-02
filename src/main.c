@@ -1,5 +1,6 @@
 
 #include "./helpers/base.h"
+
 #include <stdio.h>
 
 int main(const int argc, char const* argv[]) {
@@ -36,7 +37,8 @@ int main(const int argc, char const* argv[]) {
 
 		if(result >= DAYS_IN_AOC) {
 			tcolored_cio_fprintf(
-			    stderr, COLOR_RED "Number to big: " COLOR_YELLOW "%zu\n" COLOR_RESET, result);
+			    stderr, COLOR_RED "Number to big: " COLOR_YELLOW UINT64_T_FMT "\n" COLOR_RESET,
+			    result);
 			return 1;
 		}
 

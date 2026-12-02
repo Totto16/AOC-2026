@@ -2,6 +2,7 @@
 
 #include "./parser.h"
 #include "./utils.h"
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <tstr.h>
@@ -71,14 +72,14 @@ extern DayStruct g_days[DAYS_IN_AOC]; // NOLINT(cppcoreguidelines-avoid-non-cons
 	static __attribute__((constructor)) void construtcor_day_##num() { \
 		do { \
 			if((size_t)(num) >= DAYS_IN_AOC) { \
-				ABORT_WITH_MESSAGE("num is too high: %zu\n", (size_t)(num)); \
+				ABORT_WITH_MESSAGE("num is too high: " SIZE_T_FMT "\n", (size_t)(num)); \
 			} \
 			if((num) < 0) { \
 				ABORT_WITH_MESSAGE("num is too low: %d\n", (int)(num)); \
 			} \
 \
 			if(g_days[(num)].solve_fn != NULL) { \
-				ABORT_WITH_MESSAGE("day %zu already defined\n", (size_t)(num)); \
+				ABORT_WITH_MESSAGE("day " SIZE_T_FMT " already defined\n", (size_t)(num)); \
 			} \
 \
 			g_days[(num)] = (value); \
@@ -97,3 +98,9 @@ bool can_run_day_by_number(size_t num);
 		    __FILE__, __LINE__ __VA_OPT__(, ) __VA_ARGS__); \
 		exit(1); \
 	} while(false)
+
+#define DAY_RESULT_FMT "%" PRId64
+
+#define UINT64_T_FMT "%" PRIu64
+
+#define SIZE_T_FMT "%zu"

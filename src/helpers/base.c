@@ -1,6 +1,5 @@
 #include "./base.h"
 
-#include <inttypes.h>
 #include <stdint.h>
 #include <unistd.h>
 
@@ -9,29 +8,29 @@ DayStruct g_days[DAYS_IN_AOC] = {0}; // NOLINT(cppcoreguidelines-avoid-non-const
 bool run_day_by_number(size_t num) {
 
 	if(num >= DAYS_IN_AOC) {
-		tcolored_cio_fprintf(stderr, COLOR_RED "Day to high:" COLOR_YELLOW " %zu\n" COLOR_RESET,
-		                     num);
+		tcolored_cio_fprintf(
+		    stderr, COLOR_RED "Day to high:" COLOR_YELLOW " " SIZE_T_FMT "\n" COLOR_RESET, num);
 		return false;
 	}
 
 	if(!can_run_day_by_number(num)) {
-		tcolored_cio_fprintf(stderr,
-		                     COLOR_RED "Day can't be run:" COLOR_YELLOW " %zu\n" COLOR_RESET, num);
+		tcolored_cio_fprintf(
+		    stderr, COLOR_RED "Day can't be run:" COLOR_YELLOW " " SIZE_T_FMT "\n" COLOR_RESET,
+		    num);
 		return false;
 	}
 
 	const DayStruct* day = &(g_days[num]);
 
 	if(day->solve_fn == NULL) {
-		tcolored_cio_fprintf(stderr,
-		                     COLOR_RED "Day is undefined:" COLOR_YELLOW " %zu\n" COLOR_RESET, num);
+		tcolored_cio_fprintf(
+		    stderr, COLOR_RED "Day is undefined:" COLOR_YELLOW " " SIZE_T_FMT "\n" COLOR_RESET,
+		    num);
 		return false;
 	}
 
 	return run_day(day, num);
 }
-
-#define DAY_RESULT_FMT "%" PRId64
 
 static size_t part_to_human_readable(DayPart part) {
 	return ((size_t)part) + 1;
@@ -95,8 +94,8 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 	if(tstr_is_null(&abs_file_path)) {
 		tcolored_cio_fprintf(
 		    stderr,
-		    COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW
-		              "example" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
+		    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+		              "example" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
 		              " Couldn't resolve path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
 		              "'\n" COLOR_RESET,
 		    day_num, part_to_human_readable(part), TSTR_STATIC_FMT_ARGS(example_file));
@@ -109,8 +108,8 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 	if(tstr_is_null(&example_content)) {
 		tcolored_cio_fprintf(
 		    stderr,
-		    COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW
-		              "example" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
+		    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+		              "example" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
 		              " File not found: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW "'\n" COLOR_RESET,
 		    day_num, part_to_human_readable(part), TSTR_FMT_ARGS(abs_file_path));
 
@@ -128,8 +127,8 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 		tcolored_cio_fprintf(
 		    stderr,
 		    COLOR_RED
-		    "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW "example" COLOR_CYAN
-		    " %zu" COLOR_RED ":" COLOR_YELLOW
+		    "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW "example" COLOR_CYAN
+		    " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
 		    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
 		    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
 		    day_num, part_to_human_readable(part), expected_result, result);
@@ -156,8 +155,8 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 	if(tstr_is_null(&abs_file_path)) {
 		tcolored_cio_fprintf(
 		    stderr,
-		    COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW
-		              "part" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
+		    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+		              "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
 		              " Couldn't resolve path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
 		              "'\n" COLOR_RESET,
 		    day_num, part_to_human_readable(part), TSTR_STATIC_FMT_ARGS(input_file));
@@ -170,8 +169,8 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 	if(tstr_is_null(&content)) {
 		tcolored_cio_fprintf(
 		    stderr,
-		    COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW
-		              "part" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
+		    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+		              "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
 		              " File not found: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW "'\n" COLOR_RESET,
 		    day_num, part_to_human_readable(part), TSTR_FMT_ARGS(abs_file_path));
 
@@ -190,8 +189,8 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 			tcolored_cio_fprintf(
 			    stderr,
 			    COLOR_RED
-			    "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW "part" COLOR_CYAN
-			    " %zu" COLOR_RED ":" COLOR_YELLOW
+			    "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+			    "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
 			    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
 			    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
 			    day_num, part_to_human_readable(part), expected_result.result, result);
@@ -200,9 +199,10 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 	}
 
 	tcolored_cio_fprintf(stdout,
-	                     COLOR_CYAN "Result for day " COLOR_PURPLE "%zu" COLOR_CYAN
-	                                " at " COLOR_YELLOW "part" COLOR_PURPLE " %zu" COLOR_CYAN
-	                                ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
+	                     COLOR_CYAN "Result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
+	                                " at " COLOR_YELLOW "part" COLOR_PURPLE
+	                                " " SIZE_T_FMT COLOR_CYAN ": " COLOR_GREEN DAY_RESULT_FMT
+	                                "\n" COLOR_RESET,
 	                     day_num, part_to_human_readable(part), result);
 
 	return true;
@@ -212,7 +212,8 @@ bool run_day(const DayStruct* const day, const size_t day_num) {
 
 	if(day->solve_fn == NULL) {
 		tcolored_cio_fprintf(
-		    stderr, COLOR_RED "Day is undefined:" COLOR_YELLOW " %zu\n" COLOR_RESET, day_num);
+		    stderr, COLOR_RED "Day is undefined:" COLOR_YELLOW " " SIZE_T_FMT "\n" COLOR_RESET,
+		    day_num);
 		return false;
 	}
 
