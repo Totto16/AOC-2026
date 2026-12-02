@@ -43,11 +43,15 @@ static tstr get_abs_file_path(size_t day_num, tstr_static name) {
 
 static bool run_example_impl(const DayStruct* const day, const size_t day_num, DayPart part) {
 
-	DayExample example = (day->examples.type == ExamplesTypeSeparate)
-	                         ? (part == DayPart1 ? day->examples.first : day->examples.second)
-	                         : day->examples.first;
+	tstr_static example_file =
+	    (day->examples.type == ExamplesTypeSeparate)
+	        ? (part == DayPart1 ? day->examples.first.file : day->examples.second.file)
+	        : day->examples.first.file;
 
-	tstr abs_file_path = get_abs_file_path(day_num, example.file);
+	DayResult expected_result =
+	    part == DayPart1 ? day->examples.first.expected : day->examples.second.expected;
+
+	tstr abs_file_path = get_abs_file_path(day_num, example_file);
 
 	if(tstr_is_null(&abs_file_path)) {
 		tcolored_cio_fprintf(
@@ -56,7 +60,7 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 		              "example" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
 		              " Couldn't resolve path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
 		              "'\n" COLOR_RESET,
-		    day_num, part_to_human_readable(part), TSTR_STATIC_FMT_ARGS(example.file));
+		    day_num, part_to_human_readable(part), TSTR_STATIC_FMT_ARGS(example_file));
 
 		return false;
 	}
@@ -81,7 +85,7 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 
 	tstr_free(&example_content);
 
-	if(result != example.expected) {
+	if(result != expected_result) {
 		tcolored_cio_fprintf(
 		    stderr,
 		    COLOR_RED
@@ -89,7 +93,7 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 		    " %zu" COLOR_RED ":" COLOR_YELLOW
 		    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
 		    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
-		    day_num, part_to_human_readable(part), example.expected, result);
+		    day_num, part_to_human_readable(part), expected_result, result);
 		return false;
 	}
 
