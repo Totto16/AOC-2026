@@ -54,6 +54,10 @@ static void insert_if_smaller(SortState (*const min_states)[USE_TOP_AMOUNT], Sor
 	}
 }
 
+static void free_idmap(IDMap* map) {
+	TMAP_FREE(IDMapImpl, map);
+}
+
 DayResult solve_day01(const tstr* input, const bool is_example, const DayPart part) {
 
 	UNUSED(is_example);
@@ -129,6 +133,8 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 			result = result * (DayResult)max_states[i].id.id;
 		}
 
+		free_idmap(&map);
+
 		return result;
 
 	} else {
@@ -152,6 +158,8 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
 			result = result * (DayResult)min_states[i].id.id;
 		}
+
+		free_idmap(&map);
 
 		return result;
 	}

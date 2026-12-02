@@ -44,6 +44,10 @@ static Color parse_color_from_char(const char input) {
 	}
 }
 
+static void free_colors_array(ColorArray* array) {
+	TVEC_FREE(Color, array);
+}
+
 static DayResult solve_part1(const tstr* input) {
 
 	ColorArray colors = TVEC_EMPTY(Color);
@@ -84,6 +88,8 @@ static DayResult solve_part1(const tstr* input) {
 	}
 
 	DayResult result = (DayResult)sum;
+
+	free_colors_array(&colors);
 
 	return result;
 }
