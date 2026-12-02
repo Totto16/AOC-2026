@@ -27,22 +27,55 @@ static size_t part_to_human_readable(DayPart part) {
 	return ((size_t)part) + 1;
 }
 
+static tstr get_abs_file_path(size_t day_num, tstr_static name) {
+	tstr result = tstr_from("");
+
+	TStrResult res =
+	    tstr_fmt(&result, "src/day %02zu/" TSTR_FMT, day_num, TSTR_STATIC_FMT_ARGS(name));
+
+	if(res != TStrResultOk) {
+		tstr_free(&result);
+		ABORT_WITH_MESSAGE("OOM in string concatenation");
+	}
+
+	return result;
+}
+
 static bool run_example_impl(const DayStruct* const day, const size_t day_num, DayPart part) {
 
 	DayExample example = (day->examples.type == ExamplesTypeSeparate)
 	                         ? (part == DayPart1 ? day->examples.first : day->examples.second)
 	                         : day->examples.first;
 
-	tstr example_content = tstr_read_file(example.file.ptr);
+	tstr abs_file_path = get_abs_file_path(day_num, example.file);
 
-	if(tstr_is_null(&example_content)) {
-		tcolored_cio_fprintf(stderr,
-		                     COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED
-		                               " at " COLOR_YELLOW "example" COLOR_CYAN " %zu" COLOR_RED
-		                               ":" COLOR_YELLOW " File not found\n" COLOR_RESET,
-		                     day_num, part_to_human_readable(part));
+	if(tstr_is_null(&abs_file_path)) {
+		tcolored_cio_fprintf(
+		    stderr,
+		    COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW
+		              "example" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
+		              " Couldn't resolve path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
+		              "'\n" COLOR_RESET,
+		    day_num, part_to_human_readable(part), TSTR_STATIC_FMT_ARGS(example.file));
+
 		return false;
 	}
+
+	tstr example_content = tstr_read_file(tstr_cstr(&abs_file_path));
+
+	if(tstr_is_null(&example_content)) {
+		tcolored_cio_fprintf(
+		    stderr,
+		    COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW
+		              "example" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
+		              " File not found: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW "'\n" COLOR_RESET,
+		    day_num, part_to_human_readable(part), TSTR_FMT_ARGS(abs_file_path));
+
+		tstr_free(&abs_file_path);
+		return false;
+	}
+
+	tstr_free(&abs_file_path);
 
 	DayResult result = day->solve_fn(&example_content, true, part);
 
@@ -54,8 +87,8 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 		    COLOR_RED
 		    "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW "example" COLOR_CYAN
 		    " %zu" COLOR_RED ":" COLOR_YELLOW
-		    " Example result is not equal: expected" COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
-		    "but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
+		    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
+		    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
 		    day_num, part_to_human_readable(part), example.expected, result);
 		return false;
 	}
@@ -65,16 +98,35 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 
 static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayPart part) {
 
-	tstr content = tstr_read_file(day->input.ptr);
+	tstr abs_file_path = get_abs_file_path(day_num, day->input);
 
-	if(tstr_is_null(&content)) {
-		tcolored_cio_fprintf(stderr,
-		                     COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED
-		                               " at " COLOR_YELLOW "part" COLOR_CYAN " %zu" COLOR_RED
-		                               ":" COLOR_YELLOW " File not found\n" COLOR_RESET,
-		                     day_num, part_to_human_readable(part));
+	if(tstr_is_null(&abs_file_path)) {
+		tcolored_cio_fprintf(
+		    stderr,
+		    COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW
+		              "part" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
+		              " Couldn't resolve path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
+		              "'\n" COLOR_RESET,
+		    day_num, part_to_human_readable(part), TSTR_STATIC_FMT_ARGS(day->input));
+
 		return false;
 	}
+
+	tstr content = tstr_read_file(tstr_cstr(&abs_file_path));
+
+	if(tstr_is_null(&content)) {
+		tcolored_cio_fprintf(
+		    stderr,
+		    COLOR_RED "Error in day " COLOR_CYAN "%zu" COLOR_RED " at " COLOR_YELLOW
+		              "part" COLOR_CYAN " %zu" COLOR_RED ":" COLOR_YELLOW
+		              " File not found: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW "'\n" COLOR_RESET,
+		    day_num, part_to_human_readable(part), TSTR_FMT_ARGS(abs_file_path));
+
+		tstr_free(&abs_file_path);
+		return false;
+	}
+
+	tstr_free(&abs_file_path);
 
 	DayResult result = day->solve_fn(&content, false, part);
 
@@ -83,7 +135,7 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 	tcolored_cio_fprintf(stdout,
 	                     COLOR_CYAN "Result for day " COLOR_PURPLE "%zu" COLOR_CYAN
 	                                " at " COLOR_YELLOW "part" COLOR_PURPLE " %zu" COLOR_CYAN
-	                                ":" COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
+	                                ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
 	                     day_num, part_to_human_readable(part), result);
 
 	return true;
