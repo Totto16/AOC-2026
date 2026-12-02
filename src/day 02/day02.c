@@ -10,11 +10,11 @@ typedef enum : uint8_t {
 	ColorBlue,
 	ColorViolet,
 	ColorMax,
-	//
-	ColorInvalid = 0xFF
 } Color;
 
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type) */
 TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(Color)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type) */
 
 typedef TVEC_TYPENAME(Color) ColorArray;
 
@@ -39,7 +39,8 @@ static Color parse_color_from_char(const char input) {
 			return ColorViolet;
 		}
 		default: {
-			return ColorInvalid;
+			return (        // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+			    Color)0xFF; // NOLINT(readability-magic-numbers)
 		}
 	}
 }
@@ -152,7 +153,7 @@ static DayResult solve_part2(const tstr* input) {
 	return result;
 }
 
-DayResult solve_day02(const tstr* input, const bool is_example, const DayPart part) {
+static DayResult solve_day02(const tstr* input, const bool is_example, const DayPart part) {
 
 	UNUSED(is_example);
 
@@ -162,7 +163,7 @@ DayResult solve_day02(const tstr* input, const bool is_example, const DayPart pa
 	return solve_part2(input);
 }
 
-const DayStruct day02 = {
+static const DayStruct day02 = {
     .input = {.type = InputTypeSingle,
               .first = TSTR_STATIC_LIT_CONST("input.txt"),
               .second = TSTR_STATIC_LIT_CONST("")},

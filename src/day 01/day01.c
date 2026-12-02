@@ -7,8 +7,11 @@ typedef struct {
 	uint64_t id;
 } IDType;
 
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
 TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(IDType, id_type, size_t, IDMapImpl)
-
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
 TMAP_HASH_FUNC_SIG(IDType, id_type) {
 	return TMAP_HASH_SCALAR(key.id);
 }
@@ -26,8 +29,9 @@ typedef struct {
 	size_t amount;
 } SortState;
 
-static void insert_if_bigger(SortState (*const max_states)[USE_TOP_AMOUNT], SortState state,
-                             size_t start) {
+static void
+insert_if_bigger(SortState (*const max_states)[USE_TOP_AMOUNT], // NOLINT(misc-no-recursion)
+                 SortState state, size_t start) {
 
 	for(size_t i = start; i < USE_TOP_AMOUNT; ++i) {
 		if((*max_states)[i].amount < state.amount) {
@@ -40,8 +44,9 @@ static void insert_if_bigger(SortState (*const max_states)[USE_TOP_AMOUNT], Sort
 	}
 }
 
-static void insert_if_smaller(SortState (*const min_states)[USE_TOP_AMOUNT], SortState state,
-                              size_t start) {
+static void
+insert_if_smaller(SortState (*const min_states)[USE_TOP_AMOUNT], // NOLINT(misc-no-recursion)
+                  SortState state, size_t start) {
 
 	for(size_t i = start; i < USE_TOP_AMOUNT; ++i) {
 		if((*min_states)[i].amount > state.amount) {
@@ -58,7 +63,7 @@ static void free_idmap(IDMap* map) {
 	TMAP_FREE(IDMapImpl, map);
 }
 
-DayResult solve_day01(const tstr* input, const bool is_example, const DayPart part) {
+static DayResult solve_day01(const tstr* input, const bool is_example, const DayPart part) {
 
 	UNUSED(is_example);
 
@@ -80,9 +85,9 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 		}
 
 		uint64_t result = 0;
-		bool ok = tstr_view_to_uint64_t(part, &result);
+		bool res_ok = tstr_view_to_uint64_t(part, &result);
 
-		if(!ok) {
+		if(!res_ok) {
 			ABORT_WITH_MESSAGE("can't get int from view");
 		}
 
@@ -135,36 +140,34 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 		free_idmap(&map);
 
 		return result;
-
-	} else {
-
-		SortState min_states[USE_TOP_AMOUNT];
-		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-			min_states[i] = (SortState){.id = (IDType){.id = UINT64_MAX}, .amount = SIZE_MAX};
-		}
-
-		TMAP_TYPENAME_ITER(IDMapImpl)
-		iter = TMAP_ITER_INIT(IDMapImpl, &map);
-
-		TMAP_TYPENAME_ENTRY(IDMapImpl) value;
-
-		while(TMAP_ITER_NEXT(IDMapImpl, &iter, &value)) {
-			SortState state = {.id = value.key, .amount = value.value};
-			insert_if_smaller(&min_states, state, 0);
-		}
-
-		DayResult result = 1;
-		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-			result = result * (DayResult)min_states[i].id.id;
-		}
-
-		free_idmap(&map);
-
-		return result;
 	}
+
+	SortState min_states[USE_TOP_AMOUNT];
+	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+		min_states[i] = (SortState){.id = (IDType){.id = UINT64_MAX}, .amount = SIZE_MAX};
+	}
+
+	TMAP_TYPENAME_ITER(IDMapImpl)
+	iter = TMAP_ITER_INIT(IDMapImpl, &map);
+
+	TMAP_TYPENAME_ENTRY(IDMapImpl) value;
+
+	while(TMAP_ITER_NEXT(IDMapImpl, &iter, &value)) {
+		SortState state = {.id = value.key, .amount = value.value};
+		insert_if_smaller(&min_states, state, 0);
+	}
+
+	DayResult result = 1;
+	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
+		result = result * (DayResult)min_states[i].id.id;
+	}
+
+	free_idmap(&map);
+
+	return result;
 }
 
-const DayStruct day01 = {
+static const DayStruct day01 = {
     .input = {.type = InputTypeSingle,
               .first = TSTR_STATIC_LIT_CONST("input.txt"),
               .second = TSTR_STATIC_LIT_CONST("")},

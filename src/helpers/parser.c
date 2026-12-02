@@ -1,6 +1,6 @@
 #include "./parser.h"
 
-// TODO: upstream this
+// TODO(Totto): upstream this
 TSTR_FUN_ATTRIBUTES TSTR_NODISCARD bool tstr_view_to_uint64_t(tstr_view view, uint64_t* out) {
 	if(view.len == 0) {
 		return false;
@@ -16,13 +16,13 @@ TSTR_FUN_ATTRIBUTES TSTR_NODISCARD bool tstr_view_to_uint64_t(tstr_view view, ui
 		return false;
 	}
 
-    //TODO: detect overflow and report it, also in the _int version upstream
+	// TODO(Totto): detect overflow and report it, also in the _int version upstream
 	uint64_t result = 0;
 	for(; i < view.len; i++) {
 		if(view.data[i] < '0' || view.data[i] > '9') {
 			return false;
 		}
-		result = (result * 10) + (view.data[i] - '0');
+		result = (result * 10) + (view.data[i] - '0'); // NOLINT(readability-magic-numbers)
 	}
 
 	*out = result;

@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <unistd.h>
 
-DayStruct g_days[DAYS_IN_AOC] = {0};
+DayStruct g_days[DAYS_IN_AOC] = {0}; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
 bool run_day_by_number(size_t num) {
 
@@ -80,9 +80,12 @@ bool can_run_day_by_number(size_t num) {
 
 static bool run_example_impl(const DayStruct* const day, const size_t day_num, DayPart part) {
 
-	tstr_static example_file = (day->examples.type == InputTypeSeparate)
-	                               ? (part == DayPart1 ? day->examples.first : day->examples.second)
-	                               : day->examples.first;
+	tstr_static example_file =
+	    (day->examples.type == InputTypeSeparate)
+	        ? (part == DayPart1 // NOLINT(readability-avoid-nested-conditional-operator)
+	               ? day->examples.first
+	               : day->examples.second)
+	        : day->examples.first;
 
 	DayResult expected_result =
 	    part == DayPart1 ? day->results.example.first : day->results.example.second;
@@ -138,9 +141,12 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 
 static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayPart part) {
 
-	tstr_static input_file = (day->input.type == InputTypeSeparate)
-	                             ? (part == DayPart1 ? day->input.first : day->input.second)
-	                             : day->input.first;
+	tstr_static input_file =
+	    (day->input.type == InputTypeSeparate)
+	        ? (part == DayPart1 ? // NOLINT(readability-avoid-nested-conditional-operator)
+	               day->input.first
+	                            : day->input.second)
+	        : day->input.first;
 
 	RealResult expected_result =
 	    part == DayPart1 ? day->results.real.first : day->results.real.second;

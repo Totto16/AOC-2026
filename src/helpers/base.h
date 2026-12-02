@@ -65,10 +65,10 @@ bool run_day(const DayStruct* day, size_t day_num);
 
 #define DAYS_IN_AOC 25
 
-extern DayStruct g_days[DAYS_IN_AOC];
+extern DayStruct g_days[DAYS_IN_AOC]; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
 #define REGISTER_AOC_DAY(num, value) \
-	__attribute__((constructor)) void construtcor_day_##num() { \
+	static __attribute__((constructor)) void construtcor_day_##num() { \
 		do { \
 			if((size_t)(num) >= DAYS_IN_AOC) { \
 				ABORT_WITH_MESSAGE("num is too high: %zu\n", (size_t)(num)); \

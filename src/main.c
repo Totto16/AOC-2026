@@ -24,9 +24,9 @@ int main(const int argc, char const* argv[]) {
 		}
 
 		uint64_t result = 0;
-		bool ok = tstr_view_to_uint64_t(view, &result);
+		bool res_ok = tstr_view_to_uint64_t(view, &result);
 
-		if(!ok) {
+		if(!res_ok) {
 			tcolored_cio_fprintf(stderr,
 			                     COLOR_RED "Error in parsing number: " COLOR_YELLOW TSTR_FMT
 			                               "\n" COLOR_RESET,
@@ -49,9 +49,9 @@ int main(const int argc, char const* argv[]) {
 		for(size_t i = 0; i < DAYS_IN_AOC; ++i) {
 			if(can_run_day_by_number(i)) {
 
-				bool ok = run_day_by_number(i);
+				bool res_ok = run_day_by_number(i);
 
-				if(!ok) {
+				if(res_ok) {
 					result++;
 					if(result == 0) {
 						result = 1;
@@ -63,9 +63,9 @@ int main(const int argc, char const* argv[]) {
 		return result;
 	}
 
-	bool ok = run_day_by_number(day_to_run);
+	bool res_ok = run_day_by_number(day_to_run);
 
-	if(!ok) {
+	if(!res_ok) {
 		return 1;
 	}
 

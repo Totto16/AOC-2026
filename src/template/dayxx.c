@@ -1,6 +1,6 @@
 #include "helpers/base.h"
 
-DayResult solve_dayXX(const tstr* input, const bool is_example, const DayPart part) {
+static DayResult solve_dayXX(const tstr* input, const bool is_example, const DayPart part) {
 
 	DayResult result = 0;
 
@@ -11,7 +11,7 @@ DayResult solve_dayXX(const tstr* input, const bool is_example, const DayPart pa
 	return result;
 }
 
-const DayStruct dayXX = {
+static const DayStruct dayXX = {
     .input = {.type = InputTypeSingle,
               .first = TSTR_STATIC_LIT_CONST("input.txt"),
               .second = TSTR_STATIC_LIT_CONST("")},
