@@ -80,7 +80,6 @@ DayResult solve_day01(const tstr* input, const bool is_example, const DayPart pa
 		}
 
 		uint64_t result = 0;
-		// TODO: support larger numbers
 		bool ok = tstr_view_to_uint64_t(part, &result);
 
 		if(!ok) {
