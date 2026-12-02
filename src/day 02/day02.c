@@ -163,25 +163,23 @@ DayResult solve_day02(const tstr* input, const bool is_example, const DayPart pa
 }
 
 const DayStruct day02 = {
-    .input = (DayInputs){.type = InputTypeSingle,
-                         .first = TSTR_STATIC_LIT("input.txt"),
-                         .second = TSTR_STATIC_LIT("")},
+    .input = {.type = InputTypeSingle,
+              .first = TSTR_STATIC_LIT_CONST("input.txt"),
+              .second = TSTR_STATIC_LIT_CONST("")},
     .examples =
-        (DayExampleInputs){
+        {
             .type = InputTypeSeparate,
-            .first = TSTR_STATIC_LIT("example_1.txt"),
-            .second = TSTR_STATIC_LIT("example_2.txt"),
+            .first = TSTR_STATIC_LIT_CONST("example_1.txt"),
+            .second = TSTR_STATIC_LIT_CONST("example_2.txt"),
         },
     .solve_fn = solve_day02,
-    .results =
-        (DayResults){.example =
-                         (ExampleResults){
-                             .first = 16,
-                             .second = 32,
-                         },
-                     .real =
-                         (RealResults){.first = (RealResult){.has_result = true, .result = 3701},
-                                       .second = (RealResult){.has_result = true, .result = 6091}}},
+    .results = {.example =
+                    {
+                        .first = 16,
+                        .second = 32,
+                    },
+                .real = {.first = {.has_result = true, .result = 3701},
+                         .second = {.has_result = true, .result = 6091}}},
 };
 
 REGISTER_AOC_DAY(2, day02)
