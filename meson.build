@@ -38,6 +38,12 @@ deps += dependency(
 )
 
 
+deps += dependency(
+    'tcolored_cio',
+    allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
+)
+
 src_files = []
 inc_dirs = []
 

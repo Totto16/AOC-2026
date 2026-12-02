@@ -5,6 +5,8 @@
 #include <stdint.h>
 #include <tstr.h>
 
+#include <tcolored_cio/fprintf.h>
+
 typedef int64_t DayResult;
 
 typedef enum : bool {
@@ -36,7 +38,7 @@ typedef struct {
 	DaySolveFn solve_fn;
 } DayStruct;
 
-void run_day(const DayStruct* day);
+bool run_day(const DayStruct* day, size_t day_num);
 
 #define DAYS_IN_AOC 25
 
@@ -45,7 +47,7 @@ extern DayStruct g_days[DAYS_IN_AOC];
 #define REGISTER_AOC_DAY(num, value) \
 	__attribute__((constructor)) void construtcor_day_##num() { \
 		do { \
-			if((size_t)(num) > DAYS_IN_AOC) { \
+			if((size_t)(num) >= DAYS_IN_AOC) { \
 				ABORT_WITH_MESSAGE("num is too high: %zu\n", (size_t)(num)); \
 			} \
 			if((num) < 0) { \
@@ -61,10 +63,12 @@ extern DayStruct g_days[DAYS_IN_AOC];
 		} while(false); \
 	}
 
-void run_day_by_number(size_t num);
+bool run_day_by_number(size_t num);
 
 #define ABORT_WITH_MESSAGE(msg, ...) \
 	do { \
-		fprintf(stderr, "ABORT [%s:%d]: " msg, __FILE__, __LINE__ __VA_OPT__(, ) __VA_ARGS__); \
+		tcolored_cio_fprintf( \
+		    stderr, COLOR_RED "ABORT" COLOR_CYAN "[%s:%d]" COLOR_YELLOW ": " msg COLOR_RESET, \
+		    __FILE__, __LINE__ __VA_OPT__(, ) __VA_ARGS__); \
 		exit(1); \
 	} while(false)
