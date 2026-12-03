@@ -275,6 +275,9 @@ static void get_optional_example_entry_from_json_impl(JsonValue value, Example* 
 			}
 
 			const JsonObjectEntry* type_entry = json_object_get_entry_by_key(object->obj, type);
+
+			free_json_string(type);
+
 			if(type_entry == NULL) {
 				example->type = SourceTypeString;
 			} else {
@@ -299,6 +302,8 @@ static void get_optional_example_entry_from_json_impl(JsonValue value, Example* 
 				} else {
 					ABORT_WITH_MESSAGE("json format error");
 				}
+
+				tstr_free(&str_value);
 			}
 		}
 
@@ -309,6 +314,9 @@ static void get_optional_example_entry_from_json_impl(JsonValue value, Example* 
 			}
 
 			const JsonObjectEntry* input_entry = json_object_get_entry_by_key(object->obj, input);
+
+			free_json_string(input);
+
 			if(input_entry == NULL) {
 				ABORT_WITH_MESSAGE("internal error");
 			}
@@ -336,6 +344,9 @@ static void get_optional_example_entry_from_json_impl(JsonValue value, Example* 
 			}
 
 			const JsonObjectEntry* result_entry = json_object_get_entry_by_key(object->obj, result);
+
+			free_json_string(result);
+
 			if(result_entry == NULL) {
 				ABORT_WITH_MESSAGE("internal error");
 			}
@@ -404,11 +415,15 @@ static OptionalExamples get_optional_examples(const size_t day_num) {
 		                     "'\n" COLOR_RESET,
 		                     day_num, TSTR_STATIC_FMT_ARGS(examples_file));
 
+		tstr_free(&abs_file_path);
+
 		return (OptionalExamples){.part_one = {.present = false, .examples = NULL},
 		                          .part_two = {.present = false, .examples = NULL}};
 	}
 
 	JsonParseResult res = json_value_parse_from_file(&abs_file_path);
+
+	tstr_free(&abs_file_path);
 
 	IF_JSON_PARSE_RESULT_IS_ERROR_IGN(res) {
 
@@ -445,6 +460,9 @@ static OptionalExamples get_optional_examples(const size_t day_num) {
 		}
 
 		const JsonObjectEntry* part1_entry = json_object_get_entry_by_key(object->obj, part1);
+
+		free_json_string(part1);
+
 		if(part1_entry == NULL) {
 			ABORT_WITH_MESSAGE("internal error");
 		}
@@ -459,13 +477,18 @@ static OptionalExamples get_optional_examples(const size_t day_num) {
 		}
 
 		const JsonObjectEntry* part2_entry = json_object_get_entry_by_key(object->obj, part2);
-		if(part1_entry == NULL) {
+
+		free_json_string(part2);
+
+		if(part2_entry == NULL) {
 			ABORT_WITH_MESSAGE("internal error");
 		}
 
 		JsonValue part2_value = json_object_entry_get_value(part2_entry);
 
 		get_optional_example_from_json_impl(part2_value, result.part_two.examples);
+
+		free_json_value(&value);
 
 		return result;
 	}
@@ -474,10 +497,40 @@ static OptionalExamples get_optional_examples(const size_t day_num) {
 	                          .part_two = {.present = false, .examples = NULL}};
 }
 
+static void free_example(Example* example) {
+	tstr_free(&(example->value));
+}
+
+static void free_examples_array(ExampleArray* array) {
+	for(size_t i = 0; i < TVEC_LENGTH(Example, *array); ++i) {
+		Example* example = TVEC_GET_AT_MUT(Example, array, i);
+
+		free_example(example);
+	}
+
+	TVEC_FREE(Example, array);
+}
+
+static void free_examples(Examples* examples) {
+
+	if(examples == NULL) {
+		return;
+	}
+
+	free_examples_array(&(examples->array));
+
+	free(examples);
+}
+
 static void free_optional_examples(OptionalExamples* examples) {
 
-	// TODO
-	UNUSED(examples);
+	if(examples->part_one.present) {
+		free_examples(examples->part_one.examples);
+	}
+
+	if(examples->part_two.present) {
+		free_examples(examples->part_two.examples);
+	}
 }
 
 static bool run_examples_impl(const DayStruct* const day, const size_t day_num, CliOptions options,
@@ -530,6 +583,8 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 		}
 
 		DayResult result = day->solve_fn(&input, true, part);
+
+		tstr_free(&input);
 
 		if(result != example->expected) {
 			tcolored_cio_fprintf(
