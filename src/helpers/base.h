@@ -57,6 +57,7 @@ typedef struct {
 
 typedef struct {
 	DayInputs input;
+	//TODO: support mulitple examples
 	DayExampleInputs examples;
 	DaySolveFn solve_fn;
 	DayResults results;
