@@ -4,4 +4,5 @@ src_files += files(
     'parser.h',
     'parser.c',
     'utils.h',
+    'cli.h',
 )

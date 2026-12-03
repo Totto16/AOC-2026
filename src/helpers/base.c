@@ -8,7 +8,7 @@
 
 DayStruct g_days[DAYS_IN_AOC] = {0}; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
-bool run_day_by_number(size_t num) {
+bool run_day_by_number(size_t num, CliOptions options) {
 
 	if(num >= DAYS_IN_AOC) {
 		tcolored_cio_fprintf(
@@ -32,7 +32,7 @@ bool run_day_by_number(size_t num) {
 		return false;
 	}
 
-	return run_day(day, num);
+	return run_day(day, num, options);
 }
 
 static size_t part_to_human_readable(DayPart part) {
@@ -520,7 +520,10 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num,
 	return true;
 }
 
-bool run_day(const DayStruct* const day, const size_t day_num) {
+bool run_day(const DayStruct* const day, const size_t day_num, CliOptions options) {
+
+	// TODO
+	UNUSED(options);
 
 	if(day->solve_fn == NULL) {
 		tcolored_cio_fprintf(

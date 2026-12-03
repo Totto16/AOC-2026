@@ -1,5 +1,6 @@
 #pragma once
 
+#include "./cli.h"
 #include "./parser.h"
 #include "./utils.h"
 #include <inttypes.h>
@@ -62,7 +63,7 @@ typedef struct {
 	DayResults results;
 } DayStruct;
 
-bool run_day(const DayStruct* day, size_t day_num);
+bool run_day(const DayStruct* day, size_t day_num, CliOptions options);
 
 #define DAYS_IN_AOC 25
 
@@ -87,7 +88,7 @@ extern DayStruct g_days[DAYS_IN_AOC]; // NOLINT(cppcoreguidelines-avoid-non-cons
 		} while(false); \
 	}
 
-bool run_day_by_number(size_t num);
+bool run_day_by_number(size_t num, CliOptions options);
 
 bool can_run_day_by_number(size_t num);
 

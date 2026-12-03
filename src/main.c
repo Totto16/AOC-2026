@@ -14,8 +14,27 @@ int main(const int argc, char const* argv[]) {
 	bool run_all_days = true;
 	size_t day_to_run = 0;
 
+	CliOptions options = {.strict = false, .verbose = false};
+
 	for(size_t i = 1; i < (size_t)argc; ++i) {
 		tstr_view view = tstr_view_from(argv[i]);
+
+		if(tstr_view_starts_with(view, "-")) {
+			if(tstr_view_eq_view(view, TSTR_VIEW_LIT("-v"))) {
+				options.verbose = true;
+			} else if(tstr_view_eq_view(view, TSTR_VIEW_LIT("-s"))) {
+				options.strict = true;
+			} else if(tstr_view_eq_view(view, TSTR_VIEW_LIT("--verbose"))) {
+				options.verbose = true;
+			} else if(tstr_view_eq_view(view, TSTR_VIEW_LIT("--strict"))) {
+				options.strict = true;
+			} else {
+				tcolored_cio_fprintf(
+				    stderr, COLOR_RED "Unexpected option: " COLOR_YELLOW TSTR_FMT "\n" COLOR_RESET,
+				    TSV_FMT_ARGS(view));
+				return 1;
+			}
+		}
 
 		if(i > 2) {
 			tcolored_cio_fprintf(
@@ -51,7 +70,7 @@ int main(const int argc, char const* argv[]) {
 		for(size_t i = 0; i < DAYS_IN_AOC; ++i) {
 			if(can_run_day_by_number(i)) {
 
-				bool res_ok = run_day_by_number(i);
+				bool res_ok = run_day_by_number(i, options);
 
 				if(res_ok) {
 					result++;
@@ -65,7 +84,7 @@ int main(const int argc, char const* argv[]) {
 		return result;
 	}
 
-	bool res_ok = run_day_by_number(day_to_run);
+	bool res_ok = run_day_by_number(day_to_run, options);
 
 	if(!res_ok) {
 		return 1;
