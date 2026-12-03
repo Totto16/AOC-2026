@@ -16,6 +16,8 @@ int main(const int argc, char const* argv[]) {
 
 	CliOptions options = {.strict = false, .verbose = false};
 
+	bool parsed_positional = false;
+
 	for(size_t i = 1; i < (size_t)argc; ++i) {
 		tstr_view view = tstr_view_from(argv[i]);
 
@@ -34,35 +36,35 @@ int main(const int argc, char const* argv[]) {
 				    TSV_FMT_ARGS(view));
 				return 1;
 			}
-		}
-
-		if(i > 2) {
+		} else if(parsed_positional) {
 			tcolored_cio_fprintf(
 			    stderr, COLOR_RED "Unexpected argument: " COLOR_YELLOW TSTR_FMT "\n" COLOR_RESET,
 			    TSV_FMT_ARGS(view));
 			return 1;
+		} else {
+
+			uint64_t result = 0;
+			bool res_ok = tstr_view_to_uint64_t(view, &result);
+
+			if(!res_ok) {
+				tcolored_cio_fprintf(stderr,
+				                     COLOR_RED "Error in parsing number: " COLOR_YELLOW TSTR_FMT
+				                               "\n" COLOR_RESET,
+				                     TSV_FMT_ARGS(view));
+				return 1;
+			}
+
+			if(result >= DAYS_IN_AOC) {
+				tcolored_cio_fprintf(
+				    stderr, COLOR_RED "Number to big: " COLOR_YELLOW UINT64_T_FMT "\n" COLOR_RESET,
+				    result);
+				return 1;
+			}
+
+			run_all_days = false;
+			day_to_run = result;
+			parsed_positional = true;
 		}
-
-		uint64_t result = 0;
-		bool res_ok = tstr_view_to_uint64_t(view, &result);
-
-		if(!res_ok) {
-			tcolored_cio_fprintf(stderr,
-			                     COLOR_RED "Error in parsing number: " COLOR_YELLOW TSTR_FMT
-			                               "\n" COLOR_RESET,
-			                     TSV_FMT_ARGS(view));
-			return 1;
-		}
-
-		if(result >= DAYS_IN_AOC) {
-			tcolored_cio_fprintf(
-			    stderr, COLOR_RED "Number to big: " COLOR_YELLOW UINT64_T_FMT "\n" COLOR_RESET,
-			    result);
-			return 1;
-		}
-
-		run_all_days = false;
-		day_to_run = result;
 	}
 
 	if(run_all_days) {

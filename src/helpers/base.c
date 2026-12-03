@@ -80,7 +80,8 @@ bool can_run_day_by_number(size_t num) {
 	return (res == 0);
 }
 
-static bool run_example_impl(const DayStruct* const day, const size_t day_num, DayPart part) {
+static bool run_example_impl(const DayStruct* const day, const size_t day_num, CliOptions options,
+                             DayPart part) {
 
 	tstr_static example_file =
 	    (day->examples.type == InputTypeSeparate)
@@ -130,7 +131,7 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 		tcolored_cio_fprintf(
 		    stderr,
 		    COLOR_RED
-		    "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW "example" COLOR_CYAN
+		    "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW "part" COLOR_CYAN
 		    " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
 		    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
 		    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
@@ -138,10 +139,20 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, D
 		return false;
 	}
 
+	if(options.verbose) {
+		tcolored_cio_fprintf(stdout,
+		                     COLOR_CYAN "Example Result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
+		                                " at " COLOR_YELLOW "part" COLOR_PURPLE
+		                                " " SIZE_T_FMT COLOR_CYAN ": " COLOR_GREEN DAY_RESULT_FMT
+		                                "\n" COLOR_RESET,
+		                     day_num, part_to_human_readable(part), result);
+	}
+
 	return true;
 }
 
-static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayPart part) {
+static bool run_part_impl(const DayStruct* const day, const size_t day_num, CliOptions options,
+                          DayPart part) {
 
 	tstr_static input_file =
 	    (day->input.type == InputTypeSeparate)
@@ -197,6 +208,17 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 			    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
 			    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
 			    day_num, part_to_human_readable(part), expected_result.result, result);
+			return false;
+		}
+	} else {
+		if(options.strict) {
+			tcolored_cio_fprintf(stderr,
+			                     COLOR_RED
+			                     "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+			                     "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
+			                     " strict mode expects to have an expected result for this part "
+			                     "\n" COLOR_RESET,
+			                     day_num, part_to_human_readable(part));
 			return false;
 		}
 	}
@@ -455,7 +477,7 @@ static void free_optional_examples(OptionalExamples* examples) {
 	UNUSED(examples);
 }
 
-static bool run_examples_impl(const DayStruct* const day, const size_t day_num,
+static bool run_examples_impl(const DayStruct* const day, const size_t day_num, CliOptions options,
                               const Examples* examples, DayPart part) {
 	for(size_t i = 0; i < TVEC_LENGTH(Example, examples->array); ++i) {
 		const Example* example = TVEC_GET_AT(Example, &(examples->array), i);
@@ -515,15 +537,21 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num,
 			    day_num, part_to_human_readable(part), example->expected, result);
 			return false;
 		}
+
+		if(options.verbose) {
+			tcolored_cio_fprintf(stdout,
+			                     COLOR_CYAN
+			                     "Example Result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
+			                     " at " COLOR_YELLOW "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
+			                     ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
+			                     day_num, part_to_human_readable(part), result);
+		}
 	}
 
 	return true;
 }
 
 bool run_day(const DayStruct* const day, const size_t day_num, CliOptions options) {
-
-	// TODO
-	UNUSED(options);
 
 	if(day->solve_fn == NULL) {
 		tcolored_cio_fprintf(
@@ -539,36 +567,36 @@ bool run_day(const DayStruct* const day, const size_t day_num, CliOptions option
 		free_optional_examples(&examples); \
 	} while(false)
 
-	if(!run_example_impl(day, day_num, DayPart1)) {
+	if(!run_example_impl(day, day_num, options, DayPart1)) {
 		FREE_AT_END();
 		return false;
 	}
 
 	if(examples.part_one.present) {
-		if(!run_examples_impl(day, day_num, examples.part_one.examples, DayPart1)) {
+		if(!run_examples_impl(day, day_num, options, examples.part_one.examples, DayPart1)) {
 			FREE_AT_END();
 			return false;
 		}
 	}
 
-	if(!run_part_impl(day, day_num, DayPart1)) {
+	if(!run_part_impl(day, day_num, options, DayPart1)) {
 		FREE_AT_END();
 		return false;
 	}
 
-	if(!run_example_impl(day, day_num, DayPart2)) {
+	if(!run_example_impl(day, day_num, options, DayPart2)) {
 		FREE_AT_END();
 		return false;
 	}
 
 	if(examples.part_two.present) {
-		if(!run_examples_impl(day, day_num, examples.part_two.examples, DayPart2)) {
+		if(!run_examples_impl(day, day_num, options, examples.part_two.examples, DayPart2)) {
 			FREE_AT_END();
 			return false;
 		}
 	}
 
-	if(!run_part_impl(day, day_num, DayPart2)) {
+	if(!run_part_impl(day, day_num, options, DayPart2)) {
 		FREE_AT_END();
 		return false;
 	}
