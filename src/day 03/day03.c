@@ -67,8 +67,6 @@ static uint64_t solve_part2(const size_t square_size, const Tile* const tiles) {
 
 			if(start_tile == TileTree) {
 
-				fprintf(stderr, "1: at tile: %zu %zu\n", i, j);
-
 				for(size_t next_right1 = j + 1; next_right1 < square_size; ++next_right1) {
 					const size_t distance_x = next_right1 - j;
 
@@ -80,58 +78,33 @@ static uint64_t solve_part2(const size_t square_size, const Tile* const tiles) {
 
 						if(next_tile_right_down == TileTree) {
 
-							fprintf(stderr, "2: at tile: %zu %zu\n", next_down1, next_right1);
+							if(distance_y < next_right1) {
 
-							fprintf(stderr, "2: at DIST: %zu %zu\n", distance_x, distance_y);
+								const size_t next_left2 = next_right1 - distance_y;
 
-							const size_t total_distance = distance_x + distance_y;
+								const size_t next_down2 = next_down1 + distance_x;
 
-							// now we need to search all possible combination for that total
-							// distance, the third point can be arbitrary sized, the fourth not
+								if(next_down2 < square_size) {
 
-							for(size_t dist_search = 0; dist_search < total_distance;
-							    ++dist_search) {
+									const Tile next_tile_left_down =
+									    tiles[(next_down2 * square_size) + next_left2];
 
-								const size_t distance_x_new = dist_search + 1;
-								const size_t distance_y_new = total_distance - distance_x_new;
+									if(next_tile_left_down == TileTree) {
 
-								if(distance_x_new < next_right1) {
+										const size_t next_down3 = i + distance_x;
 
-									const size_t next_left2 = next_right1 - distance_x_new;
+										if(next_down3 < square_size) {
 
-									const size_t next_down2 = next_down1 + distance_y_new;
+											if(distance_y <= j) {
 
-									if(next_down2 < square_size) {
+												const size_t next_left3 = j - distance_y;
 
-										const Tile next_tile_left_down =
-										    tiles[(next_down2 * square_size) + next_left2];
+												const Tile next_tile_down =
+												    tiles[(next_down3 * square_size) + next_left3];
 
-										if(next_tile_left_down == TileTree) {
+												if(next_tile_down == TileTree) {
 
-											fprintf(stderr, "3: at tile: %zu %zu\n", next_down2,
-											        next_left2);
-
-											fprintf(stderr, "3: at DIST: %zu %zu\n", distance_x_new,
-											        distance_y_new);
-
-											const size_t next_down3 = i + distance_y_new;
-
-											if(next_down3 < square_size) {
-
-												fprintf(stderr, "3: at dd: %zu \n", next_down3);
-
-												if(distance_x_new <= j) {
-
-													const size_t next_left3 = j - distance_x_new;
-
-													const Tile next_tile_down =
-													    tiles[(next_down3 * square_size) +
-													          next_left3];
-
-													if(next_tile_down == TileTree) {
-
-														sum++;
-													}
+													sum++;
 												}
 											}
 										}
