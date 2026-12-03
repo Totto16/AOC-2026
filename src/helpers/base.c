@@ -497,12 +497,12 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 			if(tstr_is_null(&abs_file_path)) {
 				tcolored_cio_fprintf(
 				    stderr,
-				    COLOR_RED
-				    "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
-				    "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
-				    " Couldn't resolve example path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
-				    "'\n" COLOR_RESET,
-				    day_num, part_to_human_readable(part), TSTR_FMT_ARGS(example->value));
+				    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+				              "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
+				              " Couldn't resolve example" COLOR_PURPLE "(" SIZE_T_FMT
+				              ")" COLOR_YELLOW " path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
+				              "'\n" COLOR_RESET,
+				    day_num, part_to_human_readable(part), i, TSTR_FMT_ARGS(example->value));
 
 				return false;
 			}
@@ -514,9 +514,10 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 				    stderr,
 				    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
 				              "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
-				              " Example File not found: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
+				              " Example " COLOR_PURPLE "(" SIZE_T_FMT ")" COLOR_YELLOW
+				              " File not found: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
 				              "'\n" COLOR_RESET,
-				    day_num, part_to_human_readable(part), TSTR_FMT_ARGS(abs_file_path));
+				    day_num, part_to_human_readable(part), i, TSTR_FMT_ARGS(abs_file_path));
 
 				tstr_free(&abs_file_path);
 				return false;
@@ -533,23 +534,23 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 		if(result != example->expected) {
 			tcolored_cio_fprintf(
 			    stderr,
-			    COLOR_RED
-			    "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
-			    "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
-			    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
-			    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
-			    day_num, part_to_human_readable(part), example->expected, result);
+			    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+			              "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
+			              " Example " COLOR_PURPLE "(" SIZE_T_FMT ")" COLOR_YELLOW
+			              " result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
+			              " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
+			    day_num, part_to_human_readable(part), i, example->expected, result);
 			return false;
 		}
 
 		if(options.verbose) {
-			tcolored_cio_fprintf(stdout,
-			                     COLOR_WHITE
-			                     "[VERBOSE] " COLOR_CYAN
-			                     "Example Result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
-			                     " at " COLOR_YELLOW "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
-			                     ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
-			                     day_num, part_to_human_readable(part), result);
+			tcolored_cio_fprintf(
+			    stdout,
+			    COLOR_WHITE "[VERBOSE] " COLOR_CYAN "Example " COLOR_PURPLE "(" SIZE_T_FMT
+			                ")" COLOR_CYAN " result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
+			                " at " COLOR_YELLOW "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
+			                ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
+			    i, day_num, part_to_human_readable(part), result);
 		}
 	}
 
