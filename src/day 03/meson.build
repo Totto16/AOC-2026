@@ -1,4 +1,4 @@
-src_files += files('dayxx.c')
+src_files += files('day03.c')
 
 fs = import('fs')
 
