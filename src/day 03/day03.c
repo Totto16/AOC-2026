@@ -203,7 +203,7 @@ static const DayStruct day03 = {
                         .second = 196,
                     },
                 .real = {.first = {.has_result = true, .result = 300},
-                         .second = {.has_result = false, .result = -1}}},
+                         .second = {.has_result = true, .result = 1219}}},
 };
 
 REGISTER_AOC_DAY(3, day03)
