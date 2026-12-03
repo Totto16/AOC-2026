@@ -1,0 +1,20 @@
+foreach f : [
+    'o_ex10.txt',
+    'o_ex1.txt',
+    'o_ex2.txt',
+    'o_ex3.txt',
+    'o_ex4.txt',
+    'o_ex5.txt',
+    'o_ex6.txt',
+    'o_ex8.txt',
+    'o_ex9.txt',
+    't_ex1.txt',
+    't_ex2.txt',
+    't_ex3.txt',
+    't_ex4.txt',
+    't_ex5.txt',
+    't_ex6.txt',
+    't_ex7.txt',
+]
+    fs.copyfile(f)
+endforeach
