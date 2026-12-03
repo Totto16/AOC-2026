@@ -44,6 +44,12 @@ deps += dependency(
     version: ['>=1.0.0', '<2'],
 )
 
+deps += dependency(
+    'tjson',
+    allow_fallback: true,
+    version: ['>=1.0.1', '<2'],
+)
+
 src_files = []
 inc_dirs = []
 

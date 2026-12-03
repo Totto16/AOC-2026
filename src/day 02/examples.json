@@ -1,0 +1,30 @@
+{
+    "part1": [
+        {
+            "input": "roygbv",
+            "result": 11
+        },
+        {
+            "input": "vbgyor",
+            "result": 30
+        },
+        {
+            "input": "vvvvvv",
+            "result": 35
+        }
+    ],
+    "part2": [
+        {
+            "input": "vrvbvg",
+            "result": 33
+        },
+        {
+            "input": "groovyyoyo",
+            "result": 55
+        },
+        {
+            "input": "roygbvroygbvroygbv",
+            "result": 103
+        }
+    ]
+}

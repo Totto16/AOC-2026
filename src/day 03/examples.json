@@ -1,0 +1,86 @@
+{
+    "part1": [
+        {
+            "type": "file",
+            "input": "examples/o_ex1.txt",
+            "result": 1
+        },
+        {
+            "type": "file",
+            "input": "examples/o_ex2.txt",
+            "result": 1
+        },
+        {
+            "type": "file",
+            "input": "examples/o_ex3.txt",
+            "result": 1
+        },
+        {
+            "type": "file",
+            "input": "examples/o_ex4.txt",
+            "result": 1
+        },
+        {
+            "type": "file",
+            "input": "examples/o_ex5.txt",
+            "result": 2
+        },
+        {
+            "type": "file",
+            "input": "examples/o_ex6.txt",
+            "result": 2
+        },
+        {
+            "type": "file",
+            "input": "examples/o_ex8.txt",
+            "result": 2
+        },
+        {
+            "type": "file",
+            "input": "examples/o_ex9.txt",
+            "result": 5
+        },
+        {
+            "type": "file",
+            "input": "examples/o_ex10.txt",
+            "result": 30
+        }
+    ],
+    "part2": [
+        {
+            "type": "file",
+            "input": "examples/t_ex1.txt",
+            "result": 1
+        },
+        {
+            "type": "file",
+            "input": "examples/t_ex2.txt",
+            "result": 1
+        },
+        {
+            "type": "file",
+            "input": "examples/t_ex3.txt",
+            "result": 1
+        },
+        {
+            "type": "file",
+            "input": "examples/t_ex4.txt",
+            "result": 1
+        },
+        {
+            "type": "file",
+            "input": "examples/t_ex5.txt",
+            "result": 6
+        },
+        {
+            "type": "file",
+            "input": "examples/t_ex6.txt",
+            "result": 6
+        },
+        {
+            "type": "file",
+            "input": "examples/t_ex7.txt",
+            "result": 5
+        }
+    ]
+}

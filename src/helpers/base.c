@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <unistd.h>
 
+#include <tjson.h>
+#include <tvec.h>
+
 DayStruct g_days[DAYS_IN_AOC] = {0}; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
 bool run_day_by_number(size_t num) {
@@ -208,6 +211,315 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, DayP
 	return true;
 }
 
+typedef enum : bool {
+	SourceTypeFile = true,
+	SourceTypeString = false,
+} SourceType;
+
+typedef struct {
+	SourceType type;
+	tstr value;
+	DayResult expected;
+} Example;
+
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type) */
+TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(Example)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type) */
+typedef TVEC_TYPENAME(Example) ExampleArray;
+
+typedef struct {
+	ExampleArray array;
+} Examples;
+
+typedef struct {
+	bool present;
+	Examples* examples;
+} OptionalExample;
+
+typedef struct {
+	OptionalExample part_one;
+	OptionalExample part_two;
+} OptionalExamples;
+
+static void get_optional_example_entry_from_json_impl(JsonValue value, Example* example) {
+
+	IF_JSON_VALUE_IS_OBJECT_CONST_REF(&value) {
+
+		{
+			JsonString* type = json_get_string_from_tstr_view(TSTR_VIEW_LIT("type"));
+			if(type == NULL) {
+				ABORT_WITH_MESSAGE("internal error");
+			}
+
+			const JsonObjectEntry* type_entry = json_object_get_entry_by_key(object->obj, type);
+			if(type_entry == NULL) {
+				example->type = SourceTypeString;
+			} else {
+				JsonValue type_value = json_object_entry_get_value(type_entry);
+
+				IF_JSON_VALUE_IS_NOT_STRING(type_value) {
+					ABORT_WITH_MESSAGE("json format error");
+				}
+
+				JsonString* type_str = json_value_get_as_string(type_value);
+
+				tstr str_value = json_string_get_as_str(type_str);
+
+				if(tstr_is_null(&str_value)) {
+					ABORT_WITH_MESSAGE("internal error");
+				}
+
+				if(tstr_eq_static_tstr(&str_value, TSTR_STATIC_LIT("file"))) {
+					example->type = SourceTypeFile;
+				} else if(tstr_eq_static_tstr(&str_value, TSTR_STATIC_LIT("string"))) {
+					example->type = SourceTypeString;
+				} else {
+					ABORT_WITH_MESSAGE("json format error");
+				}
+			}
+		}
+
+		{
+			JsonString* input = json_get_string_from_tstr_view(TSTR_VIEW_LIT("input"));
+			if(input == NULL) {
+				ABORT_WITH_MESSAGE("internal error");
+			}
+
+			const JsonObjectEntry* input_entry = json_object_get_entry_by_key(object->obj, input);
+			if(input_entry == NULL) {
+				ABORT_WITH_MESSAGE("internal error");
+			}
+			JsonValue input_value = json_object_entry_get_value(input_entry);
+
+			IF_JSON_VALUE_IS_NOT_STRING(input_value) {
+				ABORT_WITH_MESSAGE("json format error");
+			}
+
+			JsonString* type_str = json_value_get_as_string(input_value);
+
+			tstr str_value = json_string_get_as_str(type_str);
+
+			if(tstr_is_null(&str_value)) {
+				ABORT_WITH_MESSAGE("internal error");
+			}
+
+			example->value = str_value;
+		}
+
+		{
+			JsonString* result = json_get_string_from_tstr_view(TSTR_VIEW_LIT("result"));
+			if(result == NULL) {
+				ABORT_WITH_MESSAGE("internal error");
+			}
+
+			const JsonObjectEntry* result_entry = json_object_get_entry_by_key(object->obj, result);
+			if(result_entry == NULL) {
+				ABORT_WITH_MESSAGE("internal error");
+			}
+			JsonValue result_value = json_object_entry_get_value(result_entry);
+
+			IF_JSON_VALUE_IS_NOT_NUMBER(result_value) {
+				ABORT_WITH_MESSAGE("json format error");
+			}
+
+			JsonNumber result_num = json_value_get_as_number(result_value);
+
+			example->expected = (uint64_t)result_num.value;
+		}
+
+		return;
+	}
+
+	ABORT_WITH_MESSAGE("json format error");
+}
+
+static void get_optional_example_from_json_impl(JsonValue value, Examples* examples) {
+
+	IF_JSON_VALUE_IS_ARRAY_CONST_REF(&value) {
+
+		const size_t array_size = json_array_get_size(array->arr);
+
+		for(size_t i = 0; i < array_size; ++i) {
+
+			const JsonValue* arr_value = json_array_get_at(array->arr, i);
+			if(arr_value == NULL) {
+				ABORT_WITH_MESSAGE("internal error");
+			}
+
+			Example* example_slot = TVEC_PUSH_SLOT(Example, &(examples->array));
+
+			if(example_slot == NULL) {
+				ABORT_WITH_MESSAGE("internal error");
+			}
+
+			*example_slot = (Example){
+			    .type = SourceTypeString,
+			    .value = tstr_from(""),
+			    .expected = 0,
+			};
+
+			get_optional_example_entry_from_json_impl(*arr_value, example_slot);
+		}
+
+		return;
+	}
+
+	ABORT_WITH_MESSAGE("json format error");
+}
+
+static OptionalExamples get_optional_examples(const size_t day_num) {
+
+	tstr_static examples_file = TSTR_STATIC_LIT("examples.json");
+
+	tstr abs_file_path = get_abs_file_path(day_num, examples_file);
+
+	if(tstr_is_null(&abs_file_path)) {
+		tcolored_cio_fprintf(stderr,
+		                     COLOR_RED
+		                     "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
+		                     " Couldn't resolve path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
+		                     "'\n" COLOR_RESET,
+		                     day_num, TSTR_STATIC_FMT_ARGS(examples_file));
+
+		return (OptionalExamples){.part_one = {.present = false, .examples = NULL},
+		                          .part_two = {.present = false, .examples = NULL}};
+	}
+
+	JsonParseResult res = json_value_parse_from_file(&abs_file_path);
+
+	IF_JSON_PARSE_RESULT_IS_ERROR_IGN(res) {
+
+		return (OptionalExamples){.part_one = {.present = false, .examples = NULL},
+		                          .part_two = {.present = false, .examples = NULL}};
+	}
+
+	// TODO: use json_iterate instead of this manual approach
+	//  TODO: use json schema to pre evaulate this
+
+	JsonValue value = json_parse_result_get_as_ok(res);
+
+	IF_JSON_VALUE_IS_OBJECT_CONST_REF(&value) {
+
+		OptionalExamples result = {.part_one = {.present = true, .examples = NULL},
+		                           .part_two = {.present = true, .examples = NULL}};
+
+		result.part_one.examples = malloc(sizeof(Examples));
+		if(result.part_one.examples == NULL) {
+			ABORT_WITH_MESSAGE("internal error");
+		}
+
+		*result.part_one.examples = (Examples){.array = TVEC_EMPTY(Example)};
+
+		result.part_two.examples = malloc(sizeof(Examples));
+		if(result.part_two.examples == NULL) {
+			ABORT_WITH_MESSAGE("internal error");
+		}
+		*result.part_two.examples = (Examples){.array = TVEC_EMPTY(Example)};
+
+		JsonString* part1 = json_get_string_from_tstr_view(TSTR_VIEW_LIT("part1"));
+		if(part1 == NULL) {
+			ABORT_WITH_MESSAGE("internal error");
+		}
+
+		const JsonObjectEntry* part1_entry = json_object_get_entry_by_key(object->obj, part1);
+		if(part1_entry == NULL) {
+			ABORT_WITH_MESSAGE("internal error");
+		}
+
+		JsonValue part1_value = json_object_entry_get_value(part1_entry);
+
+		get_optional_example_from_json_impl(part1_value, result.part_one.examples);
+
+		JsonString* part2 = json_get_string_from_tstr_view(TSTR_VIEW_LIT("part2"));
+		if(part1 == NULL) {
+			ABORT_WITH_MESSAGE("internal error");
+		}
+
+		const JsonObjectEntry* part2_entry = json_object_get_entry_by_key(object->obj, part2);
+		if(part1_entry == NULL) {
+			ABORT_WITH_MESSAGE("internal error");
+		}
+
+		JsonValue part2_value = json_object_entry_get_value(part2_entry);
+
+		get_optional_example_from_json_impl(part2_value, result.part_two.examples);
+	}
+
+	return (OptionalExamples){.part_one = {.present = false, .examples = NULL},
+	                          .part_two = {.present = false, .examples = NULL}};
+}
+
+static void free_optional_examples(OptionalExamples* examples) {
+
+	// TODO
+	UNUSED(examples);
+}
+
+static bool run_examples_impl(const DayStruct* const day, const size_t day_num,
+                              const Examples* examples, DayPart part) {
+	for(size_t i = 0; i < TVEC_LENGTH(Example, examples->array); ++i) {
+		const Example* example = TVEC_GET_AT(Example, &(examples->array), i);
+
+		tstr input = tstr_null();
+
+		if(example->type == SourceTypeString) {
+			input = tstr_dup(&(example->value));
+		} else if(example) {
+
+			tstr abs_file_path = get_abs_file_path(
+			    day_num, tstr_static_from_static_cstr(tstr_cstr(&(example->value))));
+
+			if(tstr_is_null(&abs_file_path)) {
+				tcolored_cio_fprintf(
+				    stderr,
+				    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+				              "example" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
+				              " Couldn't resolve path for: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
+				              "'\n" COLOR_RESET,
+				    day_num, part_to_human_readable(part), TSTR_FMT_ARGS(example->value));
+
+				return false;
+			}
+
+			input = tstr_read_file(tstr_cstr(&abs_file_path));
+
+			if(tstr_is_null(&input)) {
+				tcolored_cio_fprintf(
+				    stderr,
+				    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+				              "example" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
+				              " File not found: '" COLOR_CYAN TSTR_FMT COLOR_YELLOW
+				              "'\n" COLOR_RESET,
+				    day_num, part_to_human_readable(part), TSTR_FMT_ARGS(abs_file_path));
+
+				tstr_free(&abs_file_path);
+				return false;
+			}
+
+			tstr_free(&abs_file_path);
+
+		} else {
+			ABORT_WITH_MESSAGE("invalid type");
+		}
+
+		DayResult result = day->solve_fn(&input, true, part);
+
+		if(result != example->expected) {
+			tcolored_cio_fprintf(
+			    stderr,
+			    COLOR_RED
+			    "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
+			    "example" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
+			    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
+			    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
+			    day_num, part_to_human_readable(part), example->expected, result);
+			return false;
+		}
+	}
+
+	return true;
+}
+
 bool run_day(const DayStruct* const day, const size_t day_num) {
 
 	if(day->solve_fn == NULL) {
@@ -217,20 +529,47 @@ bool run_day(const DayStruct* const day, const size_t day_num) {
 		return false;
 	}
 
+	OptionalExamples examples = get_optional_examples(day_num);
+
+#define FREE_AT_END() \
+	do { \
+		free_optional_examples(&examples); \
+	} while(false)
+
 	if(!run_example_impl(day, day_num, DayPart1)) {
+		FREE_AT_END();
 		return false;
 	}
 
+	if(examples.part_one.present) {
+		if(!run_examples_impl(day, day_num, examples.part_one.examples, DayPart1)) {
+			FREE_AT_END();
+			return false;
+		}
+	}
+
 	if(!run_part_impl(day, day_num, DayPart1)) {
+		FREE_AT_END();
 		return false;
 	}
 
 	if(!run_example_impl(day, day_num, DayPart2)) {
+		FREE_AT_END();
 		return false;
 	}
 
+	if(examples.part_two.present) {
+		if(!run_examples_impl(day, day_num, examples.part_two.examples, DayPart2)) {
+			FREE_AT_END();
+			return false;
+		}
+	}
+
 	if(!run_part_impl(day, day_num, DayPart2)) {
+		FREE_AT_END();
 		return false;
 	}
+
+	FREE_AT_END();
 	return true;
 }
