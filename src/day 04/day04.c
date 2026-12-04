@@ -59,8 +59,6 @@ static uint64_t minimum_instructions_for_colors(const ColorArray* colors, tstr_v
 
 	UNUSED(colors);
 
-	fprintf(stderr, "SPAN: '" TSTR_FMT "'\n", TSV_FMT_ARGS(span));
-
 	if(span.len == 0) {
 		ABORT_WITH_MESSAGE("invalid color span");
 	}
@@ -111,10 +109,7 @@ static uint64_t minimum_instructions_for_colors(const ColorArray* colors, tstr_v
 
 		bool valid = true;
 
-		fprintf(stderr, "INDICES: %zu \n", parts);
-
 		for(size_t j = 0; j < total_subviews; ++j) {
-			fprintf(stderr, "\tview: %zu '" TSTR_FMT "'\n", j, TSV_FMT_ARGS(views[j]));
 
 			const tstr_view* view = &(views[j]);
 
@@ -135,7 +130,6 @@ static uint64_t minimum_instructions_for_colors(const ColorArray* colors, tstr_v
 						if(prev_view->data[k] != '?') {
 
 							if(prev_view->data[k] != view->data[k]) {
-								fprintf(stderr, "invalid: 2\n");
 								valid = false;
 								break;
 							}
@@ -144,7 +138,6 @@ static uint64_t minimum_instructions_for_colors(const ColorArray* colors, tstr_v
 							// use the assigned color, if one is assigned, else assign one
 							if(assigned_colors[k] != '?') {
 								if(assigned_colors[k] != view->data[k]) {
-									fprintf(stderr, "invalid: 1\n");
 									valid = false;
 									break;
 								}
@@ -158,8 +151,6 @@ static uint64_t minimum_instructions_for_colors(const ColorArray* colors, tstr_v
 				}
 			}
 		}
-
-		fprintf(stderr, "valid: %d %zu\n", valid, parts);
 
 		if(valid) {
 			if(parts < best) {
@@ -189,9 +180,7 @@ static DayResult solve_day04(const tstr* input, const bool is_example, const Day
 
 		if(character == '\n') {
 			if(TVEC_LENGTH(ColorD4, colors) != 0) {
-				uint64_t local = minimum_instructions_for_colors(&colors, current_span);
-
-				fprintf(stderr, "LOCAL: %zu \n", local);
+				const uint64_t local = minimum_instructions_for_colors(&colors, current_span);
 
 				sum += local;
 			}
@@ -218,9 +207,7 @@ static DayResult solve_day04(const tstr* input, const bool is_example, const Day
 	}
 
 	if(TVEC_LENGTH(ColorD4, colors) != 0) {
-		uint64_t local = minimum_instructions_for_colors(&colors, current_span);
-
-		fprintf(stderr, "LOCAL: %zu \n", local);
+		const uint64_t local = minimum_instructions_for_colors(&colors, current_span);
 
 		sum += local;
 	}
@@ -251,7 +238,7 @@ static const DayStruct day04 = {
                         .first = 16,
                         .second = -1,
                     },
-                .real = {.first = {.has_result = false, .result = -1},
+                .real = {.first = {.has_result = true, .result = 8117},
                          .second = {.has_result = false, .result = -1}}},
 };
 
