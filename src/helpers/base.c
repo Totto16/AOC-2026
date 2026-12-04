@@ -80,6 +80,11 @@ bool can_run_day_by_number(size_t num) {
 	return (res == 0);
 }
 
+static void flush_io(void) {
+	fflush(stdout);
+	fflush(stderr);
+}
+
 static bool run_example_impl(const DayStruct* const day, const size_t day_num, CliOptions options,
                              DayPart part) {
 
@@ -138,7 +143,11 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, C
 
 	tstr_free(&abs_file_path);
 
+	flush_io();
+
 	DayResult result = day->solve_fn(&example_content, true, part);
+
+	flush_io();
 
 	tstr_free(&example_content);
 
@@ -158,7 +167,7 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, C
 		tcolored_cio_fprintf(stdout,
 		                     COLOR_WHITE
 		                     "[VERBOSE] " COLOR_CYAN
-		                     "Example Result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
+		                     "Example result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
 		                     " at " COLOR_YELLOW "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
 		                     ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
 		                     day_num, part_to_human_readable(part), result);
@@ -222,7 +231,11 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, CliO
 
 	tstr_free(&abs_file_path);
 
+	flush_io();
+
 	DayResult result = day->solve_fn(&content, false, part);
+
+	flush_io();
 
 	tstr_free(&content);
 
@@ -634,7 +647,11 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 			ABORT_WITH_MESSAGE("invalid type");
 		}
 
+		flush_io();
+
 		DayResult result = day->solve_fn(&input, true, part);
+
+		flush_io();
 
 		tstr_free(&input);
 
