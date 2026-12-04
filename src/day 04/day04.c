@@ -58,6 +58,11 @@ static uint64_t minimum_instructions_for_colors(tstr_view span) {
 
 		const size_t parts = i + 1;
 
+		if(parts >= best) {
+			// we can't get better results
+			continue;
+		}
+
 		// ceil div
 		const size_t total_subviews = (span.len + (parts - 1)) / parts;
 
@@ -218,7 +223,6 @@ static DayResult solve_day04(const tstr* input, const bool is_example, const Day
 		sum += local;
 
 		tstr_free(&span);
-
 	}
 
 	UNUSED(is_example);
