@@ -697,38 +697,44 @@ bool run_day(const DayStruct* const day, const size_t day_num, CliOptions option
 		free_optional_examples(&examples); \
 	} while(false)
 
-	if(!run_example_impl(day, day_num, options, DayPart1)) {
-		FREE_AT_END();
-		return false;
-	}
+	if(options.parts == AllParts || options.parts == OnlyPart1) {
 
-	if(examples.part_one.present) {
-		if(!run_examples_impl(day, day_num, options, examples.part_one.examples, DayPart1)) {
+		if(!run_example_impl(day, day_num, options, DayPart1)) {
+			FREE_AT_END();
+			return false;
+		}
+
+		if(examples.part_one.present) {
+			if(!run_examples_impl(day, day_num, options, examples.part_one.examples, DayPart1)) {
+				FREE_AT_END();
+				return false;
+			}
+		}
+
+		if(!run_part_impl(day, day_num, options, DayPart1)) {
 			FREE_AT_END();
 			return false;
 		}
 	}
 
-	if(!run_part_impl(day, day_num, options, DayPart1)) {
-		FREE_AT_END();
-		return false;
-	}
+	if(options.parts == AllParts || options.parts == OnlyPart2) {
 
-	if(!run_example_impl(day, day_num, options, DayPart2)) {
-		FREE_AT_END();
-		return false;
-	}
-
-	if(examples.part_two.present) {
-		if(!run_examples_impl(day, day_num, options, examples.part_two.examples, DayPart2)) {
+		if(!run_example_impl(day, day_num, options, DayPart2)) {
 			FREE_AT_END();
 			return false;
 		}
-	}
 
-	if(!run_part_impl(day, day_num, options, DayPart2)) {
-		FREE_AT_END();
-		return false;
+		if(examples.part_two.present) {
+			if(!run_examples_impl(day, day_num, options, examples.part_two.examples, DayPart2)) {
+				FREE_AT_END();
+				return false;
+			}
+		}
+
+		if(!run_part_impl(day, day_num, options, DayPart2)) {
+			FREE_AT_END();
+			return false;
+		}
 	}
 
 	FREE_AT_END();

@@ -14,7 +14,11 @@ int main(const int argc, char const* argv[]) {
 	bool run_all_days = true;
 	size_t day_to_run = 0;
 
-	CliOptions options = {.strict = false, .verbose = false};
+	CliOptions options = {
+	    .strict = false,
+	    .verbose = false,
+	    .parts = AllParts,
+	};
 
 	bool parsed_positional = false;
 
@@ -22,14 +26,41 @@ int main(const int argc, char const* argv[]) {
 		tstr_view view = tstr_view_from(argv[i]);
 
 		if(tstr_view_starts_with(view, "-")) {
-			if(tstr_view_eq_view(view, TSTR_VIEW_LIT("-v"))) {
+			if(tstr_view_eq_view(view, TSTR_VIEW_LIT("-v")) ||
+			   tstr_view_eq_view(view, TSTR_VIEW_LIT("--verbose"))) {
 				options.verbose = true;
-			} else if(tstr_view_eq_view(view, TSTR_VIEW_LIT("-s"))) {
+			} else if(tstr_view_eq_view(view, TSTR_VIEW_LIT("-s")) ||
+			          tstr_view_eq_view(view, TSTR_VIEW_LIT("--strict"))) {
 				options.strict = true;
-			} else if(tstr_view_eq_view(view, TSTR_VIEW_LIT("--verbose"))) {
-				options.verbose = true;
-			} else if(tstr_view_eq_view(view, TSTR_VIEW_LIT("--strict"))) {
-				options.strict = true;
+			} else if(tstr_view_eq_view(view, TSTR_VIEW_LIT("-p")) ||
+			          tstr_view_eq_view(view, TSTR_VIEW_LIT("--part"))) {
+				if(i + 1 >= (size_t)argc) {
+					tcolored_cio_fprintf(stderr, COLOR_RED
+					                     "Missing argument after '--part' option\n" COLOR_RESET);
+					return 1;
+				}
+
+				tstr_view next_view = tstr_view_from(argv[i + 1]);
+				++i;
+
+				if(tstr_view_eq_view(next_view, TSTR_VIEW_LIT("2")) ||
+				   tstr_view_eq_view(next_view, TSTR_VIEW_LIT("two"))) {
+					options.parts = OnlyPart2;
+				} else if(tstr_view_eq_view(next_view, TSTR_VIEW_LIT("1")) ||
+				          tstr_view_eq_view(next_view, TSTR_VIEW_LIT("one"))) {
+					options.parts = OnlyPart1;
+				} else if(tstr_view_eq_view(next_view, TSTR_VIEW_LIT("0")) ||
+				          tstr_view_eq_view(next_view, TSTR_VIEW_LIT("all"))) {
+					options.parts = AllParts;
+				} else {
+					tcolored_cio_fprintf(stderr,
+					                     COLOR_RED
+					                     "Unexpected argument for '--parts': " COLOR_YELLOW TSTR_FMT
+					                     "\n" COLOR_RESET,
+					                     TSV_FMT_ARGS(next_view));
+					return 1;
+				}
+
 			} else {
 				tcolored_cio_fprintf(
 				    stderr, COLOR_RED "Unexpected option: " COLOR_YELLOW TSTR_FMT "\n" COLOR_RESET,
