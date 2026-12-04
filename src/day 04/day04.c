@@ -1,7 +1,5 @@
 #include "helpers/base.h"
 
-#include <tvec.h>
-
 typedef enum : uint8_t {
 	ColorRed = 0,
 	ColorOrange,
@@ -12,14 +10,6 @@ typedef enum : uint8_t {
 	ColorUnknown,
 	ColorMax,
 } Color;
-
-typedef Color ColorD4;
-
-/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type) */
-TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(ColorD4)
-/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type) */
-
-typedef TVEC_TYPENAME(ColorD4) ColorArray;
 
 static Color parse_color_from_char(const char input) {
 	switch(input) {
@@ -51,13 +41,7 @@ static Color parse_color_from_char(const char input) {
 	}
 }
 
-static void free_colors_array(ColorArray* array) {
-	TVEC_FREE(ColorD4, array);
-}
-
-static uint64_t minimum_instructions_for_colors(const ColorArray* colors, tstr_view span) {
-
-	UNUSED(colors);
+static uint64_t minimum_instructions_for_colors(tstr_view span) {
 
 	if(span.len == 0) {
 		ABORT_WITH_MESSAGE("invalid color span");
@@ -169,53 +153,72 @@ static DayResult solve_day04(const tstr* input, const bool is_example, const Day
 
 	uint64_t sum = 0;
 
-	// TODO: just check, we don't need an array
-	ColorArray colors = TVEC_EMPTY(ColorD4);
+	if(part == DayPart1) {
 
-	tstr_view current_span = (tstr_view){.data = tstr_cstr(input), .len = 0};
+		tstr_view current_span = (tstr_view){.data = tstr_cstr(input), .len = 0};
 
-	for(size_t i = 0; i < tstr_len(input); ++i) {
+		for(size_t i = 0; i < tstr_len(input); ++i) {
 
-		const char character = tstr_cstr(input)[i];
+			const char character = tstr_cstr(input)[i];
 
-		if(character == '\n') {
-			if(TVEC_LENGTH(ColorD4, colors) != 0) {
-				const uint64_t local = minimum_instructions_for_colors(&colors, current_span);
+			if(character == '\n') {
 
-				sum += local;
+				if(current_span.len != 0) {
+					const uint64_t local = minimum_instructions_for_colors(current_span);
+
+					sum += local;
+				}
+
+				current_span = (tstr_view){.data = tstr_cstr(input) + i + 1, .len = 0};
+
+				continue;
 			}
 
-			free_colors_array(&colors);
-			colors = TVEC_EMPTY(ColorD4);
-			current_span = (tstr_view){.data = tstr_cstr(input) + i + 1, .len = 0};
+			Color parsed_color = parse_color_from_char(character);
 
-			continue;
+			if(parsed_color >= ColorMax) {
+				ABORT_WITH_MESSAGE("invalid color char");
+			}
+			current_span.len++;
 		}
 
-		Color parsed_color = parse_color_from_char(character);
+		if(current_span.len != 0) {
+			const uint64_t local = minimum_instructions_for_colors(current_span);
 
-		if(parsed_color >= ColorMax) {
-			ABORT_WITH_MESSAGE("invalid color char");
+			sum += local;
 		}
-		current_span.len++;
 
-		TvecResult push_res = TVEC_PUSH(ColorD4, &colors, parsed_color);
+	} else {
 
-		if(push_res != TvecResultOk) {
-			ABORT_WITH_MESSAGE("array push OOM");
+		tstr span = tstr_dup(input);
+		size_t offset = 0;
+
+		for(size_t i = 0; i < tstr_len(input); ++i) {
+
+			const char character = tstr_cstr(input)[i];
+
+			if(character == '\n') {
+				continue;
+			}
+
+			Color parsed_color = parse_color_from_char(character);
+
+			if(parsed_color >= ColorMax) {
+				ABORT_WITH_MESSAGE("invalid color char");
+			}
+			tstr_data(&span)[offset] = character;
+			++offset;
 		}
-	}
 
-	if(TVEC_LENGTH(ColorD4, colors) != 0) {
-		const uint64_t local = minimum_instructions_for_colors(&colors, current_span);
+		tstr_view view_span = tstr_as_view(&span);
+		view_span.len = offset;
+
+		const uint64_t local = minimum_instructions_for_colors(view_span);
 
 		sum += local;
 	}
 
-	free_colors_array(&colors);
-
 	UNUSED(is_example);
-	UNUSED(part);
 
 	DayResult result = (DayResult)sum;
 
@@ -236,10 +239,10 @@ static const DayStruct day04 = {
     .results = {.example =
                     {
                         .first = 16,
-                        .second = -1,
+                        .second = 16,
                     },
                 .real = {.first = {.has_result = true, .result = 8117},
-                         .second = {.has_result = false, .result = -1}}},
+                         .second = {.has_result = true, .result = 1898}}},
 };
 
 REGISTER_AOC_DAY(4, day04)
