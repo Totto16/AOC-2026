@@ -95,7 +95,7 @@ bool can_run_day_by_number(size_t num);
 #define ABORT_WITH_MESSAGE(msg, ...) \
 	do { \
 		tcolored_cio_fprintf( \
-		    stderr, COLOR_RED "ABORT" COLOR_CYAN "[%s:%d]" COLOR_YELLOW ": " msg COLOR_RESET, \
+		    stderr, COLOR_RED "ABORT " COLOR_CYAN "[%s:%d]" COLOR_YELLOW ": " msg COLOR_RESET, \
 		    __FILE__, __LINE__ __VA_OPT__(, ) __VA_ARGS__); \
 		exit(1); \
 	} while(false)
