@@ -1,4 +1,29 @@
 {
-    "part1": [],
+    "part1": [
+        {
+            "input": "rgbrgbrgbr",
+            "result": 3
+        },
+        {
+            "input": "?rv",
+            "result": 2
+        },
+        {
+            "input": "o??v???y",
+            "result": 5
+        },
+        {
+            "input": "??bg?v??",
+            "result": 4
+        },
+        {
+            "input": "??b?????",
+            "result": 1
+        },
+        {
+            "input": "???",
+            "result": 1
+        }
+    ],
     "part2": []
 }
