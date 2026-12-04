@@ -216,6 +216,9 @@ static DayResult solve_day04(const tstr* input, const bool is_example, const Day
 		const uint64_t local = minimum_instructions_for_colors(view_span);
 
 		sum += local;
+
+		tstr_free(&span);
+
 	}
 
 	UNUSED(is_example);
