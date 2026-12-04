@@ -79,7 +79,11 @@ static uint64_t minimum_instructions_for_colors(tstr_view span) {
 
 		for(size_t j = 0; j < total_subviews; ++j) {
 			if(j == total_subviews - 1) {
-				views[j] = tstr_sub(span, parts * j, span.len - (parts * (j - 1)));
+				const size_t last_length = span.len - (parts * j);
+				if(last_length > parts) {
+					ABORT_WITH_MESSAGE("implementation error");
+				}
+				views[j] = tstr_sub(span, parts * j, last_length);
 			} else {
 				views[j] = tstr_sub(span, parts * j, parts);
 			}
@@ -102,8 +106,13 @@ static uint64_t minimum_instructions_for_colors(tstr_view span) {
 
 			const tstr_view* view = &(views[j]);
 
+			if(view->len > parts) {
+				ABORT_WITH_MESSAGE("implementation error");
+			}
+
 			if(j == 0) {
 				// just assign all colors that are not ? in the input
+
 				for(size_t k = 0; k < view->len; ++k) {
 					if(view->data[k] != '?') {
 						assigned_colors[k] = view->data[k];
