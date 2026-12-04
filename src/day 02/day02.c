@@ -12,11 +12,13 @@ typedef enum : uint8_t {
 	ColorMax,
 } Color;
 
+typedef Color ColorD2;
+
 /* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type) */
-TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(Color)
+TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(ColorD2)
 /* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type) */
 
-typedef TVEC_TYPENAME(Color) ColorArray;
+typedef TVEC_TYPENAME(ColorD2) ColorArray;
 
 static Color parse_color_from_char(const char input) {
 	switch(input) {
@@ -46,12 +48,12 @@ static Color parse_color_from_char(const char input) {
 }
 
 static void free_colors_array(ColorArray* array) {
-	TVEC_FREE(Color, array);
+	TVEC_FREE(ColorD2, array);
 }
 
 static DayResult solve_part1(const tstr* input) {
 
-	ColorArray colors = TVEC_EMPTY(Color);
+	ColorArray colors = TVEC_EMPTY(ColorD2);
 
 	for(size_t i = 0; i < tstr_len(input); ++i) {
 
@@ -67,7 +69,7 @@ static DayResult solve_part1(const tstr* input) {
 			ABORT_WITH_MESSAGE("invalid color char");
 		}
 
-		TvecResult push_res = TVEC_PUSH(Color, &colors, parsed_color);
+		TvecResult push_res = TVEC_PUSH(ColorD2, &colors, parsed_color);
 
 		if(push_res != TvecResultOk) {
 			ABORT_WITH_MESSAGE("array push OOM");
@@ -77,8 +79,8 @@ static DayResult solve_part1(const tstr* input) {
 	Color current_pos = ColorRed;
 	uint64_t sum = 0;
 
-	for(size_t i = 0; i < TVEC_LENGTH(Color, colors); ++i) {
-		const Color* value = TVEC_GET_AT(Color, &colors, i);
+	for(size_t i = 0; i < TVEC_LENGTH(ColorD2, colors); ++i) {
+		const Color* value = TVEC_GET_AT(ColorD2, &colors, i);
 
 		size_t travel = (((*value) + ColorMax) - current_pos) % ColorMax;
 		current_pos = *value;

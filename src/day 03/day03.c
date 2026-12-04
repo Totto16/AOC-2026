@@ -147,6 +147,10 @@ static DayResult solve_day03(const tstr* input, const bool is_example, const Day
 			square_size = part.len;
 			tiles = malloc(sizeof(Tile) * square_size * square_size);
 
+			if(tiles == NULL){
+				ABORT_WITH_MESSAGE("OOM");
+			}
+
 			if(square_size == 0) {
 				ABORT_WITH_MESSAGE("invalid input");
 			}
