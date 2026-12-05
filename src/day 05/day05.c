@@ -438,27 +438,57 @@ static bool parse_button_from_str_view(tstr_view view, Button* out) {
 	return true;
 }
 
-static void add_number(NumberMap* set, const Number* num) {
+static bool add_number(NumberMap* set, const Number* num) {
 
 	NumberType value = {.number = num->value};
 
 	TmapInsertResult insert_result = TMAP_INSERT(NumberMapImpl, set, value, (Monostate){}, false);
 
 	if(insert_result == TmapInsertResultOk) {
-		// do nothing
+		return true;
 	} else if(insert_result == TmapInsertResultWouldOverwrite) {
-		// also ok
+		return false;
 	} else {
 		ABORT_WITH_MESSAGE("invalid insert");
 	}
 }
 
 static void recursive_button_check_impl(const ButtonArray* const buttons, NumberMap* set,
-                                        size_t idx, const Number* start) {
-	UNUSED(buttons);
-	UNUSED(start);
-	UNUSED(set);
-	UNUSED(idx);
+                                        const Number* start, size_t depth) {
+
+	const size_t buttons_length = TVEC_LENGTH(Button, *buttons);
+
+	for(size_t i = 0; i < buttons_length; ++i) {
+		const Button* button = TVEC_GET_AT(Button, buttons, i);
+
+		Number process = number_dup(start);
+
+		process_button(&process, button);
+
+		if(tstr_len(&process.str) > 4) {
+			// end condition, we have more than 4 digits
+			free_number(&process);
+			continue;
+		} else if(start->value == process.value) {
+			// other end condition, we don't change the number, no need to do this recursive step a
+			// second time
+			free_number(&process);
+			continue;
+		}
+
+		bool new = add_number(set, &process);
+
+		if(!new) {
+			// other condition, we have this number already somehow, so don't teste paths starting
+			// from there
+			free_number(&process);
+			continue;
+		}
+
+		recursive_button_check_impl(buttons, set, &process, depth + 1);
+
+		free_number(&process);
+	}
 }
 
 static void check_all_possible_combinations_part2(const ButtonArray* const buttons,
@@ -466,7 +496,7 @@ static void check_all_possible_combinations_part2(const ButtonArray* const butto
 
 	Number start = number_from_tstr(tstr_from("0"));
 
-	recursive_button_check_impl(buttons, set, 0, &start);
+	recursive_button_check_impl(buttons, set, &start, 0);
 
 	free_number(&start);
 }
@@ -590,9 +620,7 @@ static DayResult solve_day05(const tstr* input, const bool is_example, const Day
 	NumberMap set = TMAP_EMPTY(NumberMapImpl);
 
 	if(part == DayPart1) {
-
 		check_all_possible_combinations_part1(&buttons, &set);
-
 	} else {
 		check_all_possible_combinations_part2(&buttons, &set);
 	}
@@ -625,9 +653,9 @@ static const DayStruct day05 = {
               .second = TSTR_STATIC_LIT_CONST("")},
     .examples =
         {
-            .type = InputTypeSeparate,
-            .first = TSTR_STATIC_LIT_CONST("example_1.txt"),
-            .second = TSTR_STATIC_LIT_CONST("example_2.txt"),
+            .type = InputTypeSingle,
+            .first = TSTR_STATIC_LIT_CONST("example.txt"),
+            .second = TSTR_STATIC_LIT_CONST(""),
         },
     .solve_fn = solve_day05,
     .results = {.example =
@@ -636,7 +664,7 @@ static const DayStruct day05 = {
                         .second = 35332647,
                     },
                 .real = {.first = {.has_result = true, .result = 17847},
-                         .second = {.has_result = false, .result = -1}}},
+                         .second = {.has_result = true, .result = 44938430}}},
 };
 
 REGISTER_AOC_DAY(5, day05)
