@@ -264,7 +264,7 @@ static void process_button(Number* acc, const Button* button) {
 			// second time would change the value to 0, and pushing [bksp] again would leave the
 			// value as 0.
 
-			if(tstr_len(&(acc->str))) {
+			if(tstr_len(&(acc->str)) == 1) {
 				free_number(acc);
 				*acc = number_from_tstr(tstr_from("0"));
 			} else {
@@ -488,6 +488,8 @@ static void check_all_possible_combinations(const ButtonArray* const buttons, Nu
 
 		process_button(&process1, button1);
 
+		add_number(set, &process1);
+
 		fprintf(stderr, " -> GOT %zu " TSTR_FMT "\n", process1.value, TSTR_FMT_ARGS(process1.str));
 
 		for(size_t j = 0; j < buttons_length; ++j) {
@@ -500,6 +502,8 @@ static void check_all_possible_combinations(const ButtonArray* const buttons, Nu
 			Number process2 = number_dup(&process1);
 
 			process_button(&process2, button2);
+
+			add_number(set, &process2);
 
 			fprintf(stderr, "\t -> GOT %zu " TSTR_FMT "\n", process2.value,
 			        TSTR_FMT_ARGS(process2.str));
@@ -593,6 +597,8 @@ static DayResult solve_day05(const tstr* input, const bool is_example, const Day
 	TMAP_TYPENAME_ENTRY(NumberMapImpl) value;
 
 	while(TMAP_ITER_NEXT(NumberMapImpl, &iter, &value)) {
+		fprintf(stderr, "FINAL ENTRY: %zu \n", value.key.number);
+
 		sum = sum + value.key.number;
 	}
 
