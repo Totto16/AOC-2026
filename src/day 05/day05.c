@@ -19,7 +19,7 @@ typedef struct {
 
 typedef struct {
 	Digit orig;
-	Digit replace;
+	Digit new;
 } ReplaceNumber;
 
 typedef struct {
@@ -128,6 +128,47 @@ static void number_update_value(Number* num) {
 	num->value = result;
 }
 
+static void print_button(const Button* button) {
+	switch(button->type) {
+		case ButtonTypeAppend: {
+			fprintf(stderr, "append %u '%c'", button->data.digit.value, button->data.digit.literal);
+
+			break;
+		}
+		case ButtonTypeMultiply: {
+			fprintf(stderr, "multiply %zu ", button->data.number);
+
+			break;
+		}
+		case ButtonTypeDivide: {
+			fprintf(stderr, "divide %zu ", button->data.number);
+
+			break;
+		}
+		case ButtonTypeReplace: {
+			fprintf(stderr, "replace %u '%c' with %u '%c'", button->data.replace.orig.value,
+			        button->data.replace.orig.literal, button->data.replace.new.value,
+			        button->data.replace.new.literal);
+
+			break;
+		}
+		case ButtonTypeOct: {
+			fprintf(stderr, "oct");
+
+			break;
+		}
+		case ButtonTypeBackspace: {
+			fprintf(stderr, "bksp");
+
+			break;
+		}
+
+		default: {
+			ABORT_WITH_MESSAGE("invalid button type");
+		}
+	}
+}
+
 static void process_button(Number* acc, const Button* button) {
 	switch(button->type) {
 		case ButtonTypeAppend: {
@@ -185,10 +226,10 @@ static void process_button(Number* acc, const Button* button) {
 			// the value to 8.
 
 			for(size_t i = 0; i < tstr_len(&(acc->str)); ++i) {
-				char* character = tstr_data(&(acc->str));
+				char* character = &(tstr_data(&(acc->str))[i]);
 
 				if(*character == button->data.replace.orig.literal) {
-					*character = button->data.replace.replace.literal;
+					*character = button->data.replace.new.literal;
 				}
 			}
 			number_update_value(acc);
@@ -200,11 +241,17 @@ static void process_button(Number* acc, const Button* button) {
 			// its octal representation. If the screen currently shows 123, pushing [oct] would
 			// change the value to 173; pushing [oct] a second time would change the value to 255.
 
-			TStrResult res = tstr_fmt(&(acc->str), "%" PRIo64, acc->value);
+			tstr_free(&(acc->str));
+
+			tstr new = tstr_from("");
+
+			TStrResult res = tstr_fmt(&new, "%" PRIo64, acc->value);
 
 			if(res != TStrResultOk) {
 				ABORT_WITH_MESSAGE("octal string from number error");
 			}
+
+			acc->str = new;
 
 			number_update_value(acc);
 
@@ -219,7 +266,7 @@ static void process_button(Number* acc, const Button* button) {
 
 			if(tstr_len(&(acc->str))) {
 				free_number(acc);
-				*acc = number_from_tstr(TSTR_LIT("0"));
+				*acc = number_from_tstr(tstr_from("0"));
 			} else {
 				acc->value = acc->value / 10;
 				TStrResult res = tstr_pop_char(&(acc->str));
@@ -358,7 +405,7 @@ static bool parse_button_from_str_view(tstr_view view, Button* out) {
 		                            .value = (uint8_t)result1,
 		                            .literal = num1.data[0],
 		                        },
-		                    .replace =
+		                    .new =
 		                        {
 		                            .value = (uint8_t)result2,
 		                            .literal = num2.data[0],
@@ -419,37 +466,57 @@ static void check_all_possible_combinations(const ButtonArray* const buttons, Nu
 
 	// TODO: recursive
 	/* {
-	    Number start = number_from_tstr(TSTR_LIT("0"));
+	    Number start = number_from_tstr(tstr_from("0"));
 
 	    recursive_button_check_impl(buttons, set, 0, start);
 
 	    free_number(&start);
 	} */
 
-	Number start = number_from_tstr(TSTR_LIT("0"));
+	Number start = number_from_tstr(tstr_from("0"));
 
 	const size_t buttons_length = TVEC_LENGTH(Button, *buttons);
 
 	for(size_t i = 0; i < buttons_length; ++i) {
 		const Button* button1 = TVEC_GET_AT(Button, buttons, i);
 
+		fprintf(stderr, "button 1: ");
+		print_button(button1);
+		fprintf(stderr, "\n");
+
 		Number process1 = number_dup(&start);
 
 		process_button(&process1, button1);
 
+		fprintf(stderr, " -> GOT %zu " TSTR_FMT "\n", process1.value, TSTR_FMT_ARGS(process1.str));
+
 		for(size_t j = 0; j < buttons_length; ++j) {
 			const Button* button2 = TVEC_GET_AT(Button, buttons, j);
+
+			fprintf(stderr, "\tbutton 2: ");
+			print_button(button2);
+			fprintf(stderr, "\n");
 
 			Number process2 = number_dup(&process1);
 
 			process_button(&process2, button2);
 
+			fprintf(stderr, "\t -> GOT %zu " TSTR_FMT "\n", process2.value,
+			        TSTR_FMT_ARGS(process2.str));
+
 			for(size_t k = 0; k < buttons_length; ++k) {
 				const Button* button3 = TVEC_GET_AT(Button, buttons, k);
+
+				fprintf(stderr, "\t\tbutton 3: ");
+				print_button(button3);
+				fprintf(stderr, "\n");
 
 				Number process3 = number_dup(&process2);
 
 				process_button(&process3, button3);
+
+				fprintf(stderr, "\t\t -> GOT %zu " TSTR_FMT "\n", process3.value,
+				        TSTR_FMT_ARGS(process3.str));
 
 				add_number(set, &process3);
 
@@ -518,7 +585,18 @@ static DayResult solve_day05(const tstr* input, const bool is_example, const Day
 
 	check_all_possible_combinations(&buttons, &set);
 
-	DayResult result = 0;
+	uint64_t sum = 0;
+
+	TMAP_TYPENAME_ITER(NumberMapImpl)
+	iter = TMAP_ITER_INIT(NumberMapImpl, &set);
+
+	TMAP_TYPENAME_ENTRY(NumberMapImpl) value;
+
+	while(TMAP_ITER_NEXT(NumberMapImpl, &iter, &value)) {
+		sum = sum + value.key.number;
+	}
+
+	DayResult result = (DayResult)sum;
 
 	UNUSED(is_example);
 	UNUSED(part);
