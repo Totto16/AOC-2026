@@ -128,7 +128,7 @@ static void number_update_value(Number* num) {
 	num->value = result;
 }
 
-static void print_button(const Button* button) {
+[[maybe_unused]] static void print_button(const Button* button) {
 	switch(button->type) {
 		case ButtonTypeAppend: {
 			fprintf(stderr, "append %u '%c'", button->data.digit.value, button->data.digit.literal);
@@ -480,24 +480,14 @@ static void check_all_possible_combinations(const ButtonArray* const buttons, Nu
 	for(size_t i = 0; i < buttons_length; ++i) {
 		const Button* button1 = TVEC_GET_AT(Button, buttons, i);
 
-		fprintf(stderr, "button 1: ");
-		print_button(button1);
-		fprintf(stderr, "\n");
-
 		Number process1 = number_dup(&start);
 
 		process_button(&process1, button1);
 
 		add_number(set, &process1);
 
-		fprintf(stderr, " -> GOT %zu " TSTR_FMT "\n", process1.value, TSTR_FMT_ARGS(process1.str));
-
 		for(size_t j = 0; j < buttons_length; ++j) {
 			const Button* button2 = TVEC_GET_AT(Button, buttons, j);
-
-			fprintf(stderr, "\tbutton 2: ");
-			print_button(button2);
-			fprintf(stderr, "\n");
 
 			Number process2 = number_dup(&process1);
 
@@ -505,22 +495,12 @@ static void check_all_possible_combinations(const ButtonArray* const buttons, Nu
 
 			add_number(set, &process2);
 
-			fprintf(stderr, "\t -> GOT %zu " TSTR_FMT "\n", process2.value,
-			        TSTR_FMT_ARGS(process2.str));
-
 			for(size_t k = 0; k < buttons_length; ++k) {
 				const Button* button3 = TVEC_GET_AT(Button, buttons, k);
-
-				fprintf(stderr, "\t\tbutton 3: ");
-				print_button(button3);
-				fprintf(stderr, "\n");
 
 				Number process3 = number_dup(&process2);
 
 				process_button(&process3, button3);
-
-				fprintf(stderr, "\t\t -> GOT %zu " TSTR_FMT "\n", process3.value,
-				        TSTR_FMT_ARGS(process3.str));
 
 				add_number(set, &process3);
 
@@ -597,8 +577,6 @@ static DayResult solve_day05(const tstr* input, const bool is_example, const Day
 	TMAP_TYPENAME_ENTRY(NumberMapImpl) value;
 
 	while(TMAP_ITER_NEXT(NumberMapImpl, &iter, &value)) {
-		fprintf(stderr, "FINAL ENTRY: %zu \n", value.key.number);
-
 		sum = sum + value.key.number;
 	}
 
@@ -626,7 +604,7 @@ static const DayStruct day05 = {
                         .first = 4268,
                         .second = -1,
                     },
-                .real = {.first = {.has_result = false, .result = -1},
+                .real = {.first = {.has_result = true, .result = 17847},
                          .second = {.has_result = false, .result = -1}}},
 };
 
