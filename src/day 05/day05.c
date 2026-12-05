@@ -128,37 +128,37 @@ static void number_update_value(Number* num) {
 	num->value = result;
 }
 
-[[maybe_unused]] static void print_button(const Button* button) {
+[[maybe_unused]] static void print_button(FILE* stream, const Button* button) {
 	switch(button->type) {
 		case ButtonTypeAppend: {
-			fprintf(stderr, "append %u '%c'", button->data.digit.value, button->data.digit.literal);
+			fprintf(stream, "append %u '%c'", button->data.digit.value, button->data.digit.literal);
 
 			break;
 		}
 		case ButtonTypeMultiply: {
-			fprintf(stderr, "multiply %zu ", button->data.number);
+			fprintf(stream, "multiply %zu ", button->data.number);
 
 			break;
 		}
 		case ButtonTypeDivide: {
-			fprintf(stderr, "divide %zu ", button->data.number);
+			fprintf(stream, "divide %zu ", button->data.number);
 
 			break;
 		}
 		case ButtonTypeReplace: {
-			fprintf(stderr, "replace %u '%c' with %u '%c'", button->data.replace.orig.value,
+			fprintf(stream, "replace %u '%c' with %u '%c'", button->data.replace.orig.value,
 			        button->data.replace.orig.literal, button->data.replace.new.value,
 			        button->data.replace.new.literal);
 
 			break;
 		}
 		case ButtonTypeOct: {
-			fprintf(stderr, "oct");
+			fprintf(stream, "oct");
 
 			break;
 		}
 		case ButtonTypeBackspace: {
-			fprintf(stderr, "bksp");
+			fprintf(stream, "bksp");
 
 			break;
 		}

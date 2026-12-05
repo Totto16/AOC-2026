@@ -263,12 +263,20 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, CliO
 		}
 	}
 
+	ColorType final_color =
+	    options.verbose ? (expected_result.has_result ? COLOR_GREEN : COLOR_YELLOW) : COLOR_NONE;
+	tstr_static color_str =
+	    options.verbose
+	        ? (expected_result.has_result ? TSTR_STATIC_LIT(" [ok]") : TSTR_STATIC_LIT(" [N/A]"))
+	        : TSTR_STATIC_LIT("");
+
 	tcolored_cio_fprintf(stdout,
-	                     COLOR_CYAN "Result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
-	                                " at " COLOR_YELLOW "part" COLOR_PURPLE
-	                                " " SIZE_T_FMT COLOR_CYAN ": " COLOR_GREEN DAY_RESULT_FMT
-	                                "\n" COLOR_RESET,
-	                     day_num, part_to_human_readable(part), result);
+	                     COLOR_CYAN
+	                     "Result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN " at " COLOR_YELLOW
+	                     "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
+	                     ": " COLOR_GREEN DAY_RESULT_FMT COLOR_FMT TSTR_FMT "\n" COLOR_RESET,
+	                     day_num, part_to_human_readable(part), result, final_color,
+	                     TSTR_STATIC_FMT_ARGS(color_str));
 
 	return true;
 }
