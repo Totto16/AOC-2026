@@ -269,8 +269,8 @@ static void process_button(Number* acc, const Button* button) {
 				*acc = number_from_tstr(tstr_from("0"));
 			} else {
 				acc->value = acc->value / 10;
-				TStrResult res = tstr_pop_char(&(acc->str));
-				if(res != TStrResultOk) {
+				char res = tstr_pop_char(&(acc->str));
+				if(res == '\0') {
 					ABORT_WITH_MESSAGE("string pop error");
 				}
 			}
