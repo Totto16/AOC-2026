@@ -453,18 +453,32 @@ static void add_number(NumberMap* set, const Number* num) {
 	}
 }
 
-// TODO: recursive
-/*
-static void recursive_button_check_impl(const ButtonArray* const buttons, NumberMap* set, size_t
-idx, size_t max) {} */
+static void recursive_button_check_impl(const ButtonArray* const buttons, NumberMap* set,
+                                        size_t idx, const Number* start) {
+	UNUSED(buttons);
+	UNUSED(start);
+	UNUSED(set);
+	UNUSED(idx);
+}
 
-static void check_all_possible_combinations(const ButtonArray* const buttons, NumberMap* set) {
+static void check_all_possible_combinations_part2(const ButtonArray* const buttons,
+                                                  NumberMap* set) {
+
+	Number start = number_from_tstr(tstr_from("0"));
+
+	recursive_button_check_impl(buttons, set, 0, &start);
+
+	free_number(&start);
+}
+
+static void check_all_possible_combinations_part1(const ButtonArray* const buttons,
+                                                  NumberMap* set) {
 
 	// there are two possibilities, recursive or iterative
 	// i want to do both, but first for 3 it's easier to to the iterative, for bigger numbers it's
 	// better to do recursive
 
-	// TODO: recursive
+	// Note: not using here, as part2 needs a recursive solution
 	/* {
 	    Number start = number_from_tstr(tstr_from("0"));
 
@@ -514,6 +528,14 @@ static void check_all_possible_combinations(const ButtonArray* const buttons, Nu
 	}
 
 	free_number(&start);
+}
+
+static void free_set(NumberMap* set) {
+	TMAP_FREE(NumberMapImpl, set);
+}
+
+static void free_buttons(ButtonArray* array) {
+	TVEC_FREE(Button, array);
 }
 
 static DayResult solve_day05(const tstr* input, const bool is_example, const DayPart part) {
@@ -567,7 +589,15 @@ static DayResult solve_day05(const tstr* input, const bool is_example, const Day
 
 	NumberMap set = TMAP_EMPTY(NumberMapImpl);
 
-	check_all_possible_combinations(&buttons, &set);
+	if(part == DayPart1) {
+
+		check_all_possible_combinations_part1(&buttons, &set);
+
+	} else {
+		check_all_possible_combinations_part2(&buttons, &set);
+	}
+
+	free_buttons(&buttons);
 
 	uint64_t sum = 0;
 
@@ -580,10 +610,11 @@ static DayResult solve_day05(const tstr* input, const bool is_example, const Day
 		sum = sum + value.key.number;
 	}
 
+	free_set(&set);
+
 	DayResult result = (DayResult)sum;
 
 	UNUSED(is_example);
-	UNUSED(part);
 
 	return result;
 }
@@ -602,7 +633,7 @@ static const DayStruct day05 = {
     .results = {.example =
                     {
                         .first = 4268,
-                        .second = -1,
+                        .second = 35332647,
                     },
                 .real = {.first = {.has_result = true, .result = 17847},
                          .second = {.has_result = false, .result = -1}}},
