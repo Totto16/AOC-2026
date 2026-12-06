@@ -52,7 +52,7 @@ TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(NumberType, number_type, Monostate, NumberMap
 /* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
 TMAP_HASH_FUNC_SIG(NumberType, number_type) {
-	return TMAP_HASH_SCALAR(key);
+	return TMAP_HASH_SCALAR(key.number);
 }
 
 TMAP_EQ_FUNC_SIG(NumberType, number_type) {
