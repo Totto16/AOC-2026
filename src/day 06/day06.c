@@ -67,6 +67,12 @@ static void add_light_pair(LightMap* map, Light light1, Light light2) {
 	insert_light_into_array(map, light2, light1);
 }
 
+typedef struct {
+	Light value;
+	uint64_t size;
+	bool found;
+} Middle;
+
 static DayResult solve_day06(const tstr* input, const bool is_example, const DayPart part) {
 
 	LightMap map = TMAP_EMPTY(LightMapImpl);
@@ -127,7 +133,27 @@ static DayResult solve_day06(const tstr* input, const bool is_example, const Day
 		}
 	}
 
-	DayResult result = 0;
+	Middle middle = {.found = false, .size = 0, .value = (Light){.value = 0}};
+
+	TMAP_TYPENAME_ITER(LightMapImpl)
+	iter = TMAP_ITER_INIT(LightMapImpl, &map);
+
+	TMAP_TYPENAME_ENTRY(LightMapImpl) value;
+
+	while(TMAP_ITER_NEXT(LightMapImpl, &iter, &value)) {
+
+		const size_t size = TMAP_SIZE(LightSetImpl, &(value.value));
+
+		if(size > middle.size) {
+			middle = (Middle){.found = true, .size = size, .value = value.key};
+		}
+	}
+
+	if(!middle.found) {
+		ABORT_WITH_MESSAGE("no middle found");
+	}
+
+	DayResult result = (DayResult)middle.value.value;
 
 	UNUSED(is_example);
 	UNUSED(part);
