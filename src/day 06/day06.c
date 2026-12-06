@@ -7,15 +7,21 @@ typedef struct {
 	uint64_t value;
 } Light;
 
-/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type) */
-TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(Light)
-/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type) */
-
-typedef TVEC_TYPENAME(Light) LightArray;
+typedef struct {
+	bool _unused;
+} Monostate;
 
 /* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
-TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Light, light, LightArray, LightMapImpl)
+TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Light, light, Monostate, LightSetImpl)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+
+typedef TMAP_TYPENAME_MAP(LightSetImpl) LightSet;
+
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Light, light, LightSet, LightMapImpl)
 /* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
 TMAP_HASH_FUNC_SIG(Light, light) {
@@ -30,9 +36,9 @@ typedef TMAP_TYPENAME_MAP(LightMapImpl) LightMap;
 
 static void insert_light_into_array(LightMap* map, Light light1, Light light2) {
 
-	LightArray new_array = TVEC_EMPTY(Light);
+	LightSet new_set = TMAP_EMPTY(LightSetImpl);
 
-	TmapInsertResult insert_result = TMAP_INSERT(LightMapImpl, map, light1, new_array, false);
+	TmapInsertResult insert_result = TMAP_INSERT(LightMapImpl, map, light1, new_set, false);
 
 	if(insert_result == TmapInsertResultOk) {
 		// do nothing
@@ -42,12 +48,16 @@ static void insert_light_into_array(LightMap* map, Light light1, Light light2) {
 		ABORT_WITH_MESSAGE("invalid insert");
 	}
 
-	LightArray* entry = TMAP_GET_MUT(LightMapImpl, map, light1);
+	LightSet* entry = TMAP_GET_MUT(LightMapImpl, map, light1);
 
-	TvecResult push_res = TVEC_PUSH(Light, entry, light2);
+	insert_result = TMAP_INSERT(LightSetImpl, entry, light2, (Monostate){}, false);
 
-	if(push_res != TvecResultOk) {
-		ABORT_WITH_MESSAGE("array push OOM");
+	if(insert_result == TmapInsertResultOk) {
+		// noop
+	} else if(insert_result == TmapInsertResultWouldOverwrite) {
+		// noop
+	} else {
+		ABORT_WITH_MESSAGE("invalid insert");
 	}
 }
 
