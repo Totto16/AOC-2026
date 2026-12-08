@@ -263,7 +263,6 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, CliO
 			return false;
 		}
 	} else {
-		free_day_result(&result);
 
 		if(options.strict) {
 			tcolored_cio_fprintf(stderr,
@@ -273,6 +272,9 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, CliO
 			                     " strict mode expects to have an expected result for this part "
 			                     "\n" COLOR_RESET,
 			                     day_num, part_to_human_readable(part));
+
+			free_day_result(&result);
+
 			return false;
 		}
 	}
