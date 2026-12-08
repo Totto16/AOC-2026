@@ -254,11 +254,11 @@ static const DayStruct day04 = {
     .solve_fn = solve_day04,
     .results = {.example =
                     {
-                        .first = DAY_RESULT_NUMBER(16),
-                        .second = DAY_RESULT_NUMBER(16),
+                        .first = DAY_RESULT_NUMBER_CONST(16),
+                        .second = DAY_RESULT_NUMBER_CONST(16),
                     },
-                .real = {.first = {.has_result = true, .result = DAY_RESULT_NUMBER(8117)},
-                         .second = {.has_result = true, .result = DAY_RESULT_NUMBER(1898)}}},
+                .real = {.first = {.has_result = true, .result = DAY_RESULT_NUMBER_CONST(8117)},
+                         .second = {.has_result = true, .result = DAY_RESULT_NUMBER_CONST(1898)}}},
 };
 
 REGISTER_AOC_DAY(4, day04)

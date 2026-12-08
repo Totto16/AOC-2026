@@ -418,7 +418,6 @@ static void get_optional_example_entry_from_json_impl(JsonValue value, Example* 
 			JsonValue result_value = json_object_entry_get_value(result_entry);
 
 			IF_JSON_VALUE_IS_NUMBER_CONST(result_value) {
-
 				example->expected = DAY_RESULT_NUMBER((DayResultNumber)number.value);
 				goto ok;
 			}

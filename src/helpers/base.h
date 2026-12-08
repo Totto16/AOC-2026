@@ -29,6 +29,20 @@ typedef struct {
 #define DAY_RESULT_NUMBER(num) ((DayResult){.type = DayResultTypeNumber, .data = {.number = (num)}})
 #define DAY_RESULT_STRING(str) ((DayResult){.type = DayResultTypeString, .data = {.string = (str)}})
 
+#if defined(__GNUC__) && (!(defined(__clang__)))
+	#define DAY_RESULT_NUMBER_CONST(num) \
+		{ \
+			.type = DayResultTypeNumber, .data = {.number = num } \
+		}
+	#define DAY_RESULT_STRING_CONST(str) \
+		{ \
+			.type = DayResultTypeString, .data = {.string = str } \
+		}
+#else
+	#define DAY_RESULT_NUMBER_CONST(str) DAY_RESULT_NUMBER(str)
+	#define DAY_RESULT_STRING_CONST(str) DAY_RESULT_STRING(str)
+#endif
+
 typedef enum : bool {
 	DayPart1 = false,
 	DayPart2 = true,
