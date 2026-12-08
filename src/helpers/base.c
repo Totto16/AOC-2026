@@ -788,6 +788,8 @@ bool run_day(const DayStruct* const day, const size_t day_num, CliOptions option
 	return true;
 }
 
+#undef FREE_AT_END
+
 bool day_result_eq(const DayResult* result1, const DayResult* result2) {
 	if(result1 == NULL || result2 == NULL) {
 		return false;

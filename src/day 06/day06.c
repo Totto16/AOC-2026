@@ -205,6 +205,18 @@ TMAP_EQ_FUNC_SIG(Node, node) {
 
 typedef TMAP_TYPENAME_MAP(NodeSetImpl) NodeSet;
 
+static void free_node_map(NodeMap* came_from) {
+	TMAP_FREE(NodeMapImpl, came_from);
+}
+
+static void free_node_set(NodeSet* visited) {
+	TMAP_FREE(NodeSetImpl, visited);
+}
+
+static void free_nodes_array(NodesArray* queue) {
+	TVEC_FREE(Node, queue);
+}
+
 static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node parent,
                                       const size_t array_size) {
 
@@ -238,6 +250,13 @@ static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node 
 	}
 
 	NodeMap came_from = TMAP_EMPTY(NodeMapImpl);
+
+#define FREE_AT_END() \
+	do { \
+		free_node_map(&came_from); \
+		free_node_set(&visited); \
+		free_nodes_array(&queue); \
+	} while(false)
 
 	while(head < TVEC_LENGTH(Node, queue)) {
 
@@ -276,6 +295,7 @@ static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node 
 				ABORT_WITH_MESSAGE("invalid path to edge");
 			}
 
+			FREE_AT_END();
 			return current.info;
 		}
 
@@ -320,8 +340,10 @@ static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node 
 		}
 	}
 
+	FREE_AT_END();
 	return NULL;
 }
+#undef FREE_AT_END
 
 static void determine_distance(LightMap* map) {
 
@@ -358,6 +380,31 @@ typedef struct {
 	Distance distance;
 	bool found;
 } Middle;
+
+static void free_light_set(LightSet* set) {
+
+	TMAP_FREE(LightSetImpl, set);
+}
+
+static void free_light_info(LightInfo* info) {
+
+	free_light_set(&(info->edges));
+}
+
+static void free_light_map(LightMap* map) {
+
+	TMAP_TYPENAME_ITER(LightMapImpl)
+	iter = TMAP_ITER_INIT(LightMapImpl, map);
+
+	TMAP_TYPENAME_ENTRY(LightMapImpl) value;
+
+	while(TMAP_ITER_NEXT(LightMapImpl, &iter, &value)) {
+
+		free_light_info(&value.value);
+	}
+
+	TMAP_FREE(LightMapImpl, map);
+}
 
 static DayResult solve_part1(const tstr* input) {
 	LightMap map = TMAP_EMPTY(LightMapImpl);
@@ -441,6 +488,8 @@ static DayResult solve_part1(const tstr* input) {
 	if(!middle.found) {
 		ABORT_WITH_MESSAGE("no middle found");
 	}
+
+	free_light_map(&map);
 
 	DayResult result = DAY_RESULT_NUMBER(middle.value.value);
 
@@ -918,8 +967,9 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 	break_loops:
 
 		if(ok) {
-			lights_array = transformed_array;
 			free(lights_array);
+			lights_array = NULL;
+			lights_array = transformed_array;
 			transformed = transform;
 		} else {
 			free(transformed_array);
@@ -983,7 +1033,28 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 
 	const Coordinate final_pos = {.x = final_x, .y = final_y};
 
+	free(lights_array);
 	return final_pos;
+}
+
+static void free_light_info2(LightInfo2* info) {
+
+	free_light_set(&(info->edges));
+}
+
+static void free_light_map2(LightMap2* map) {
+
+	TMAP_TYPENAME_ITER(LightMap2Impl)
+	iter = TMAP_ITER_INIT(LightMap2Impl, map);
+
+	TMAP_TYPENAME_ENTRY(LightMap2Impl) value;
+
+	while(TMAP_ITER_NEXT(LightMap2Impl, &iter, &value)) {
+
+		free_light_info2(&value.value);
+	}
+
+	TMAP_FREE(LightMap2Impl, map);
 }
 
 static DayResult solve_part2(const tstr* input, const bool is_example) {
@@ -1097,6 +1168,8 @@ static DayResult solve_part2(const tstr* input, const bool is_example) {
 	if(res != TStrResultOk) {
 		ABORT_WITH_MESSAGE("octal string from number error");
 	}
+
+	free_light_map2(&map);
 
 	DayResult result = DAY_RESULT_STRING(str);
 	return result;
