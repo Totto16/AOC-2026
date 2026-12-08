@@ -895,7 +895,7 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		}
 	}
 
-	fprintf(stderr, "flipped: %d rotated: %d\n", info_rotated, info_flip);
+	fprintf(stderr, "flipped: %d rotated: %d\n", info_flip, info_rotated);
 
 	// determine which real world position the left edge has
 
@@ -917,7 +917,7 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 
 #define CHECKED_SUB(res, a, b) \
 	if((b) > (a)) { \
-		ABORT_WITH_MESSAGE("implementation error"); \
+		ABORT_WITH_MESSAGE("implementation error: sub would underflow"); \
 	} \
 	res = (a) - (b)
 
@@ -927,7 +927,7 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 	size_t edge_x = 0;
 	size_t edge_y = 0;
 
-	if(info_rotated == MappedInfoTrue) {
+	if(info_flip == MappedInfoTrue) {
 		CHECKED_SUB(edge_x, positions[light_idx].coordinates->x, (distance_pos.y * distance));
 
 		CHECKED_SUB(edge_y, positions[light_idx].coordinates->y, (distance_pos.x * distance));
