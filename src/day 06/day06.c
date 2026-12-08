@@ -272,7 +272,7 @@ static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node 
 			}
 
 			if(i != array_size) {
-				fprintf(stderr, "i: %zu\n", i);
+
 				ABORT_WITH_MESSAGE("invalid path to edge");
 			}
 
@@ -843,14 +843,6 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		}
 	}
 
-	for(size_t i = 0; i < array_size; ++i) {
-		for(size_t j = 0; j < array_size; ++j) {
-
-			const Light* old_edge = &(lights_array[((i)*array_size) + j]);
-			fprintf(stderr, "array: %zu %zu: %zu\n", i, j, old_edge->value);
-		}
-	}
-
 	const Light light_positions[ID_POSITIONS_SIZE] = {(Light){.value = 1}, (Light){.value = 2},
 	                                                  (Light){.value = 3}};
 
@@ -911,8 +903,6 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 				int64_t diff_x2 = ((int64_t)pos2.x - (int64_t)mapped_pos2.x) / (int64_t)distance;
 				int64_t diff_y2 = ((int64_t)pos2.y - (int64_t)mapped_pos2.y) / (int64_t)distance;
 
-				fprintf(stderr, "DIFF: %ld %ld n: %ld %ld\n", diff_x1, diff_y1, diff_x2, diff_y2);
-
 				if(diff_x1 != diff_x2) {
 					ok = false;
 					goto break_loops;
@@ -941,8 +931,6 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		ABORT_WITH_MESSAGE("implementation error: no valid transformation");
 	}
 
-	fprintf(stderr, "used transform: %d\n", transformed);
-
 	// determine which real world position the left edge has
 
 	// juts use the first one, we do arithmetic, no graph algorithm for this
@@ -960,16 +948,11 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 
 	const Coordinate distance_pos = transform_array_idx(info->array_idx, array_size, transformed);
 
-	fprintf(stderr, "diatnce pos: %zu %zu\n", distance_pos.x, distance_pos.y);
-
 #define CHECKED_SUB(res, a, b) \
 	if((b) > (a)) { \
 		ABORT_WITH_MESSAGE("implementation error: sub would underflow"); \
 	} \
 	res = (a) - (b)
-
-	fprintf(stderr, "distance_pos: %zu %zu pos: %zu %zu\n", distance_pos.x, distance_pos.y,
-	        positions[light_idx].coordinates->x, positions[light_idx].coordinates->y);
 
 	CHECKED_SUB(const size_t edge_x, positions[light_idx].coordinates->x,
 	            (distance_pos.x * distance));
@@ -978,8 +961,6 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 	            (distance_pos.y * distance));
 
 	const Coordinate edge_pos = {.x = edge_x, .y = edge_y};
-
-	fprintf(stderr, "edge_pos pos: %zu %zu\n", edge_pos.x, edge_pos.y);
 
 	// get the offset for the final position
 
@@ -1149,7 +1130,8 @@ static const DayStruct day06 = {
                         .second = DAY_RESULT_STRING(TSTR_LIT("12,22")),
                     },
                 .real = {.first = {.has_result = true, .result = DAY_RESULT_NUMBER(1555)},
-                         .second = {.has_result = false, .result = DAY_RESULT_NUMBER(-1)}}},
+                         .second = {.has_result = true,
+                                    .result = DAY_RESULT_STRING(TSTR_LIT("30,50"))}}},
 };
 
 REGISTER_AOC_DAY(6, day06)
