@@ -244,8 +244,6 @@ static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node 
 		const Node current = TVEC_AT(Node, queue, head);
 		++head;
 
-		fprintf(stderr, "processing node: %zu\n", current.light.value);
-
 		const size_t size = TMAP_SIZE(LightSetImpl, &(current.info->edges));
 
 		if(size == 2 && current.light.value != parent.light.value) {
@@ -506,30 +504,207 @@ static bool helper_is_correct_edge(LightMap2* map, const TempEdge* edge) {
 }
 
 typedef enum : uint8_t {
-	MappedInfoFalse = 0,
-	MappedInfoTrue = 1,
+	ArrayTransformNothing = 0,
+	ArrayTransform90D,
+	ArrayTransform180D,
+	ArrayTransform270D,
+	ArrayTransformFlipV,
+	ArrayTransformFlipH,
+	ArrayTransformFlipDiagM,
+	ArrayTransformFlipDiagA,
+	//
+	ArrayTransformFlipMAX
+} ArrayTransform;
 
-	MappedInfoUnknown = 0xFF,
-} MappedInfo;
+static Light* transform_array(const Light* source, const size_t array_size,
+                              ArrayTransform transform) {
 
-static MappedInfo get_flipped_info(size_t o1, size_t o2, size_t n1, size_t n2) {
+	switch(transform) {
+		case ArrayTransformNothing: {
+			// no transform
+			Light* copy = malloc(sizeof(Light) * array_size * array_size);
 
-	if(o1 > o2) {
-		if(n1 > n2) {
-			return MappedInfoFalse;
-		} else if(n1 == n2) {
-			ABORT_WITH_MESSAGE("implementation error: same point in flip calculation");
+			if(copy == NULL) {
+				ABORT_WITH_MESSAGE("OOM");
+			}
+
+			memcpy(copy, source, sizeof(Light) * array_size * array_size);
+
+			return copy;
 		}
-		return MappedInfoTrue;
-	} else if(o1 == o2) {
-		ABORT_WITH_MESSAGE("implementation error: same point in flip calculation");
-	} else {
-		if(n1 > n2) {
-			return MappedInfoTrue;
-		} else if(n1 == n2) {
-			ABORT_WITH_MESSAGE("implementation error: same point in flip calculation");
+		case ArrayTransform90D: {
+			// rotate by 90°
+
+			Light* copy = malloc(sizeof(Light) * array_size * array_size);
+
+			if(copy == NULL) {
+				ABORT_WITH_MESSAGE("OOM");
+			}
+
+			for(size_t i = 0; i < array_size; ++i) {
+				for(size_t j = 0; j < array_size; ++j) {
+					copy[(j * array_size) + (array_size - 1 - i)] = source[(i * array_size) + j];
+				}
+			}
+
+			return copy;
 		}
-		return MappedInfoFalse;
+		case ArrayTransform180D: {
+			// rotate by 180°
+
+			Light* copy = malloc(sizeof(Light) * array_size * array_size);
+
+			if(copy == NULL) {
+				ABORT_WITH_MESSAGE("OOM");
+			}
+
+			for(size_t i = 0; i < array_size; ++i) {
+				for(size_t j = 0; j < array_size; ++j) {
+					copy[((array_size - 1 - i) * array_size) + (array_size - 1 - j)] =
+					    source[(i * array_size) + j];
+				}
+			}
+
+			return copy;
+		}
+		case ArrayTransform270D: {
+			// rotate by 270°
+
+			Light* copy = malloc(sizeof(Light) * array_size * array_size);
+
+			if(copy == NULL) {
+				ABORT_WITH_MESSAGE("OOM");
+			}
+
+			for(size_t i = 0; i < array_size; ++i) {
+				for(size_t j = 0; j < array_size; ++j) {
+					copy[((array_size - 1 - j) * array_size) + i] = source[(i * array_size) + j];
+				}
+			}
+
+			return copy;
+		}
+		case ArrayTransformFlipV: {
+			// flip vertically (left <-> right)
+
+			Light* copy = malloc(sizeof(Light) * array_size * array_size);
+
+			if(copy == NULL) {
+				ABORT_WITH_MESSAGE("OOM");
+			}
+
+			for(size_t i = 0; i < array_size; ++i) {
+				for(size_t j = 0; j < array_size; ++j) {
+					copy[(i * array_size) + (array_size - 1 - j)] = source[(i * array_size) + j];
+				}
+			}
+
+			return copy;
+		}
+		case ArrayTransformFlipH: {
+			// flip horizontally (top <-> bottom)
+
+			Light* copy = malloc(sizeof(Light) * array_size * array_size);
+
+			if(copy == NULL) {
+				ABORT_WITH_MESSAGE("OOM");
+			}
+
+			for(size_t i = 0; i < array_size; ++i) {
+				for(size_t j = 0; j < array_size; ++j) {
+					copy[((array_size - 1 - i) * array_size) + j] = source[(i * array_size) + j];
+				}
+			}
+
+			return copy;
+		}
+		case ArrayTransformFlipDiagM: {
+			// flip along main diagonal
+
+			Light* copy = malloc(sizeof(Light) * array_size * array_size);
+
+			if(copy == NULL) {
+				ABORT_WITH_MESSAGE("OOM");
+			}
+
+			for(size_t i = 0; i < array_size; ++i) {
+				for(size_t j = 0; j < array_size; ++j) {
+					copy[(j * array_size) + j] = source[(i * array_size) + j];
+				}
+			}
+
+			return copy;
+		}
+		case ArrayTransformFlipDiagA: {
+			// flip along anti diagonal
+
+			Light* copy = malloc(sizeof(Light) * array_size * array_size);
+
+			if(copy == NULL) {
+				ABORT_WITH_MESSAGE("OOM");
+			}
+
+			for(size_t i = 0; i < array_size; ++i) {
+				for(size_t j = 0; j < array_size; ++j) {
+					copy[((array_size - 1 - j) * array_size) + (array_size - 1 - i)] =
+					    source[(i * array_size) + j];
+				}
+			}
+
+			return copy;
+		}
+		default: {
+			ABORT_WITH_MESSAGE("implementation error");
+		}
+	}
+}
+
+static Coordinate transform_array_idx(const size_t array_idx, const size_t array_size,
+                                      ArrayTransform transform) {
+	switch(transform) {
+		case ArrayTransformNothing: {
+			const Coordinate orig = {.x = array_idx % array_size, .y = array_idx / array_size};
+
+			return orig;
+		}
+		case ArrayTransform90D: {
+			const Coordinate orig = {.x = array_idx % array_size, .y = array_idx / array_size};
+
+			return (Coordinate){.x = array_size - 1 - orig.y, .y = orig.x};
+		}
+		case ArrayTransform180D: {
+			const Coordinate orig = {.x = array_idx % array_size, .y = array_idx / array_size};
+
+			return (Coordinate){.x = array_size - 1 - orig.x, .y = array_size - 1 - orig.y};
+		}
+		case ArrayTransform270D: {
+			const Coordinate orig = {.x = array_idx % array_size, .y = array_idx / array_size};
+
+			return (Coordinate){.x = orig.y, .y = array_size - 1 - orig.x};
+		}
+		case ArrayTransformFlipV: {
+			const Coordinate orig = {.x = array_idx % array_size, .y = array_idx / array_size};
+
+			return (Coordinate){.x = array_size - 1 - orig.x, .y = orig.y};
+		}
+		case ArrayTransformFlipH: {
+			const Coordinate orig = {.x = array_idx % array_size, .y = array_idx / array_size};
+
+			return (Coordinate){.x = orig.x, .y = array_size - 1 - orig.y};
+		}
+		case ArrayTransformFlipDiagM: {
+			const Coordinate orig = {.x = array_idx % array_size, .y = array_idx / array_size};
+
+			return (Coordinate){.x = orig.y, .y = orig.x};
+		}
+		case ArrayTransformFlipDiagA: {
+			const Coordinate orig = {.x = array_idx % array_size, .y = array_idx / array_size};
+
+			return (Coordinate){.x = array_size - 1 - orig.y, .y = array_size - 1 - orig.x};
+		}
+		default: {
+			ABORT_WITH_MESSAGE("implementation error");
+		}
 	}
 }
 
@@ -547,13 +722,15 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 
 	const size_t array_size = sqrt(map_size);
 
-	fprintf(stderr, "array size: %zu\n", array_size);
-
 	if(array_size * array_size != map_size) {
 		ABORT_WITH_MESSAGE("not a grid");
 	}
 
 	Light* lights_array = malloc(sizeof(Light) * array_size * array_size);
+
+	if(lights_array == NULL) {
+		ABORT_WITH_MESSAGE("OOM");
+	}
 
 	// could us memset for speed, but maybe the optimizer catches that?
 	for(size_t i = 0; i < array_size; ++i) {
@@ -587,24 +764,6 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 				}
 
 				break;
-			}
-		}
-	}
-
-	for(size_t i = 0; i < array_size; ++i) {
-		for(size_t j = 0; j < array_size; ++j) {
-
-			const Light* old_edge = &(lights_array[((i)*array_size) + j]);
-			fprintf(stderr, "array: %zu %zu: %zu\n", i, j, old_edge->value);
-
-			if(old_edge->value != INITIAL_LIGHT_VALUE) {
-				const LightInfo2* old_info = TMAP_GET(LightMap2Impl, map, *old_edge);
-
-				if(old_info == NULL) {
-					ABORT_WITH_MESSAGE("invalid get of edge");
-				}
-
-				fprintf(stderr, "array idx: %zu\n", old_info->array_idx);
 			}
 		}
 	}
@@ -684,29 +843,6 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		}
 	}
 
-	// determine the states for this grid, is it flipped? is it rotated?
-
-	const Light light_positions[ID_POSITIONS_SIZE] = {(Light){.value = 1}, (Light){.value = 2},
-	                                                  (Light){.value = 3}};
-
-	Coordinate mapped_coordinate[ID_POSITIONS_SIZE] = {};
-
-	for(size_t i = 0; i < ID_POSITIONS_SIZE; ++i) {
-
-		LightInfo2* info = TMAP_GET_MUT(LightMap2Impl, map, light_positions[i]);
-
-		if(info == NULL) {
-			ABORT_WITH_MESSAGE("invalid get of edge");
-		}
-
-		if(info->array_idx == INITIAL_ARRAY_IDX) {
-			ABORT_WITH_MESSAGE("implementation error");
-		}
-
-		mapped_coordinate[i] =
-		    (Coordinate){.x = info->array_idx % array_size, .y = info->array_idx / array_size};
-	}
-
 	for(size_t i = 0; i < array_size; ++i) {
 		for(size_t j = 0; j < array_size; ++j) {
 
@@ -715,187 +851,97 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		}
 	}
 
-#define UPDATE_ROTATION(new) \
-	do { \
-		if(info_rotated == MappedInfoUnknown) { \
-			info_rotated = (new); \
-		} else if(info_rotated == (new)) { \
-			/* noop*/ \
-		} else { \
-			ABORT_WITH_MESSAGE("implementation error: rotation: two points say something else"); \
-		} \
-	} while(false)
+	const Light light_positions[ID_POSITIONS_SIZE] = {(Light){.value = 1}, (Light){.value = 2},
+	                                                  (Light){.value = 3}};
 
-#define UPDATE_FLIP(new) \
-	do { \
-		if(info_flip == MappedInfoUnknown) { \
-			info_flip = (new); \
-		} else if(info_flip == (new)) { \
-			/* noop*/ \
-		} else { \
-			ABORT_WITH_MESSAGE("implementation error: flip: two points say something else"); \
-		} \
-	} while(false)
-
-	MappedInfo info_rotated = MappedInfoUnknown;
-	MappedInfo info_flip = MappedInfoUnknown;
-
-	for(size_t i = 0; i < ID_POSITIONS_SIZE; ++i) {
-		for(size_t j = 0; j < ID_POSITIONS_SIZE; ++j) {
-			if(i == j) {
-				continue;
-			}
-
-			const Coordinate pos1 = positions->coordinates[i];
-			const Coordinate pos2 = positions->coordinates[j];
-
-			const Coordinate mapped_coordinate1 = mapped_coordinate[i];
-			const Coordinate mapped_coordinate2 = mapped_coordinate[j];
-
-			fprintf(stderr, "coords: %zu %zu <> %zu %zu\n", pos1.x, pos1.y, pos2.x, pos2.y);
-
-			fprintf(stderr, "M coords: %zu %zu <> %zu %zu\n", mapped_coordinate1.x,
-			        mapped_coordinate1.y, mapped_coordinate2.x, mapped_coordinate2.y);
-
-			if(pos1.x == pos2.x) {
-				if(mapped_coordinate1.x == mapped_coordinate2.x) {
-					UPDATE_ROTATION(MappedInfoFalse);
-
-					MappedInfo flip_type = get_flipped_info(pos1.y, pos2.y, mapped_coordinate1.y,
-					                                        mapped_coordinate2.y);
-					UPDATE_FLIP(flip_type);
-				} else if(mapped_coordinate1.y == mapped_coordinate2.y) {
-					UPDATE_ROTATION(MappedInfoTrue);
-
-					MappedInfo flip_type = get_flipped_info(pos1.y, pos2.y, mapped_coordinate1.x,
-					                                        mapped_coordinate2.x);
-					UPDATE_FLIP(flip_type);
-				} else {
-					// this combination doesn't help
-					ABORT_WITH_MESSAGE("implementation error: unhelpfull combination");
-				}
-			} else if(pos1.y == pos2.y) {
-
-				if(mapped_coordinate1.x == mapped_coordinate2.x) {
-					UPDATE_ROTATION(MappedInfoTrue);
-
-					MappedInfo flip_type = get_flipped_info(pos1.x, pos2.x, mapped_coordinate1.y,
-					                                        mapped_coordinate2.y);
-					UPDATE_FLIP(flip_type);
-				} else if(mapped_coordinate1.y == mapped_coordinate2.y) {
-					UPDATE_ROTATION(MappedInfoFalse);
-
-					MappedInfo flip_type = get_flipped_info(pos1.x, pos2.x, mapped_coordinate1.x,
-					                                        mapped_coordinate2.x);
-					UPDATE_FLIP(flip_type);
-				} else {
-					// this combination doesn't help
-					ABORT_WITH_MESSAGE("implementation error: unhelpfull combination");
-				}
-			} else {
-				// this combination doesn't help
-			}
-		}
-	}
+	// get the original mapped coordinates
 
 	// TODO: is the distance between nodes just 1, in the explaination it says it is the same?
 	// but its always one or always 2 between all nodes is a difference?   the explanation
 	// doesn#t state that and is written badly :( in the example it is 1,
 	const size_t distance = 1;
 
-	if(info_flip == MappedInfoUnknown || info_rotated == MappedInfoUnknown) {
+	// rotate and flip the array until it is correct
 
-		if(info_flip == MappedInfoUnknown && info_rotated == MappedInfoUnknown) {
-			// we are in the real code, that has some positions, that are not on the same x y, we
-			// have to do some math
+	ArrayTransform transformed = ArrayTransformFlipMAX;
 
-			// just choose 0 and 1 arbitrary
+	for(ArrayTransform transform = 0; transform < ArrayTransformFlipMAX; ++transform) {
 
-			const size_t i = 0;
-			const size_t j = 1;
+		Light* transformed_array = transform_array(lights_array, array_size, transform);
 
-			const Coordinate pos1 = positions->coordinates[i];
-			const Coordinate pos2 = positions->coordinates[j];
+		bool ok = true;
 
-			const Coordinate mapped_coordinate1 = mapped_coordinate[i];
-			const Coordinate mapped_coordinate2 = mapped_coordinate[j];
-
-			LightInfo2* info1 = TMAP_GET_MUT(LightMap2Impl, map, light_positions[i]);
-
-			if(info1 == NULL) {
-				ABORT_WITH_MESSAGE("invalid get of edge");
-			}
-
-			LightInfo2* info2 = TMAP_GET_MUT(LightMap2Impl, map, light_positions[j]);
-
-			if(info2 == NULL) {
-				ABORT_WITH_MESSAGE("invalid get of edge");
-			}
-
-			int64_t diff_x = ((int64_t)pos1.x - (int64_t)pos2.x) / (int64_t)distance;
-			int64_t diff_y = ((int64_t)pos1.y - (int64_t)pos2.y) / (int64_t)distance;
-
-			int64_t m_diff_x = (int64_t)mapped_coordinate1.x - (int64_t)mapped_coordinate2.x;
-			int64_t m_diff_y = (int64_t)mapped_coordinate1.y - (int64_t)mapped_coordinate2.y;
-
-			fprintf(stderr, "DIFF: %ld %ld <> %ld %ld\n", diff_x, diff_y, m_diff_x, m_diff_y);
-
-			if(diff_x == m_diff_x) {
-				info_rotated = MappedInfoFalse;
-
-				if(diff_y < 0) {
-					if(m_diff_y < 0) {
-						info_flip = MappedInfoFalse;
-					} else if(m_diff_y == 0) {
-						ABORT_WITH_MESSAGE("implementation error");
-					} else {
-						info_flip = MappedInfoTrue;
-					}
-				} else if(diff_y == 0) {
-					ABORT_WITH_MESSAGE("implementation error");
-				} else {
-					if(m_diff_y < 0) {
-						info_flip = MappedInfoTrue;
-					} else if(m_diff_y == 0) {
-						ABORT_WITH_MESSAGE("implementation error");
-					} else {
-						info_flip = MappedInfoFalse;
-					}
+		for(size_t j = 0; j < ID_POSITIONS_SIZE; ++j) {
+			for(size_t k = 0; k < ID_POSITIONS_SIZE; ++k) {
+				if(j == k) {
+					continue;
 				}
 
-			} else if(diff_y == m_diff_x) {
-				info_rotated = MappedInfoTrue;
+				const Coordinate pos1 = positions->coordinates[j];
+				LightInfo2* info1 = TMAP_GET_MUT(LightMap2Impl, map, light_positions[j]);
 
-				if(diff_x < 0) {
-					if(m_diff_y < 0) {
-						info_flip = MappedInfoFalse;
-					} else if(m_diff_y == 0) {
-						ABORT_WITH_MESSAGE("implementation error");
-					} else {
-						info_flip = MappedInfoTrue;
-					}
-				} else if(diff_x == 0) {
-					ABORT_WITH_MESSAGE("implementation error");
-				} else {
-					if(m_diff_y < 0) {
-						info_flip = MappedInfoTrue;
-					} else if(m_diff_y == 0) {
-						ABORT_WITH_MESSAGE("implementation error");
-					} else {
-						info_flip = MappedInfoFalse;
-					}
+				if(info1 == NULL) {
+					ABORT_WITH_MESSAGE("invalid get of edge");
 				}
 
-			} else {
-				ABORT_WITH_MESSAGE("implementation error");
-			}
+				if(info1->array_idx == INITIAL_ARRAY_IDX) {
+					ABORT_WITH_MESSAGE("implementation error");
+				}
 
+				const Coordinate mapped_pos1 =
+				    transform_array_idx(info1->array_idx, array_size, transform);
+
+				int64_t diff_x1 = ((int64_t)pos1.x - (int64_t)mapped_pos1.x) / (int64_t)distance;
+				int64_t diff_y1 = ((int64_t)pos1.y - (int64_t)mapped_pos1.y) / (int64_t)distance;
+
+				const Coordinate pos2 = positions->coordinates[k];
+				LightInfo2* info2 = TMAP_GET_MUT(LightMap2Impl, map, light_positions[k]);
+
+				if(info2 == NULL) {
+					ABORT_WITH_MESSAGE("invalid get of edge");
+				}
+
+				if(info2->array_idx == INITIAL_ARRAY_IDX) {
+					ABORT_WITH_MESSAGE("implementation error");
+				}
+
+				const Coordinate mapped_pos2 =
+				    transform_array_idx(info2->array_idx, array_size, transform);
+
+				int64_t diff_x2 = ((int64_t)pos2.x - (int64_t)mapped_pos2.x) / (int64_t)distance;
+				int64_t diff_y2 = ((int64_t)pos2.y - (int64_t)mapped_pos2.y) / (int64_t)distance;
+
+				fprintf(stderr, "DIFF: %ld %ld n: %ld %ld\n", diff_x1, diff_y1, diff_x2, diff_y2);
+
+				if(diff_x1 != diff_x2) {
+					ok = false;
+					goto break_loops;
+				}
+
+				if(diff_y1 != diff_y2) {
+					ok = false;
+					goto break_loops;
+				}
+			}
+		}
+
+	break_loops:
+
+		if(ok) {
+			lights_array = transformed_array;
+			free(lights_array);
+			transformed = transform;
 		} else {
-			ABORT_WITH_MESSAGE("implementation error");
+			free(transformed_array);
 		}
 	}
 
-	fprintf(stderr, "flipped: %d rotated: %d\n", info_flip, info_rotated);
+	if(transformed >= ArrayTransformFlipMAX) {
+
+		ABORT_WITH_MESSAGE("implementation error: no valid transformation");
+	}
+
+	fprintf(stderr, "used transform: %d\n", transformed);
 
 	// determine which real world position the left edge has
 
@@ -912,8 +958,9 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		ABORT_WITH_MESSAGE("implementation error");
 	}
 
-	const Coordinate distance_pos =
-	    (Coordinate){.x = info->array_idx % array_size, .y = info->array_idx / array_size};
+	const Coordinate distance_pos = transform_array_idx(info->array_idx, array_size, transformed);
+
+	fprintf(stderr, "diatnce pos: %zu %zu\n", distance_pos.x, distance_pos.y);
 
 #define CHECKED_SUB(res, a, b) \
 	if((b) > (a)) { \
@@ -924,20 +971,15 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 	fprintf(stderr, "distance_pos: %zu %zu pos: %zu %zu\n", distance_pos.x, distance_pos.y,
 	        positions[light_idx].coordinates->x, positions[light_idx].coordinates->y);
 
-	size_t edge_x = 0;
-	size_t edge_y = 0;
+	CHECKED_SUB(const size_t edge_x, positions[light_idx].coordinates->x,
+	            (distance_pos.x * distance));
 
-	if(info_flip == MappedInfoTrue) {
-		CHECKED_SUB(edge_x, positions[light_idx].coordinates->x, (distance_pos.y * distance));
-
-		CHECKED_SUB(edge_y, positions[light_idx].coordinates->y, (distance_pos.x * distance));
-	} else {
-		CHECKED_SUB(edge_x, positions[light_idx].coordinates->x, (distance_pos.x * distance));
-
-		CHECKED_SUB(edge_y, positions[light_idx].coordinates->y, (distance_pos.y * distance));
-	}
+	CHECKED_SUB(const size_t edge_y, positions[light_idx].coordinates->y,
+	            (distance_pos.y * distance));
 
 	const Coordinate edge_pos = {.x = edge_x, .y = edge_y};
+
+	fprintf(stderr, "edge_pos pos: %zu %zu\n", edge_pos.x, edge_pos.y);
 
 	// get the offset for the final position
 
@@ -951,42 +993,12 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		ABORT_WITH_MESSAGE("implementation error");
 	}
 
-	const Coordinate final_pos_array = (Coordinate){.x = final_info->array_idx % array_size,
-	                                                .y = final_info->array_idx / array_size};
+	const Coordinate final_pos_array =
+	    transform_array_idx(final_info->array_idx, array_size, transformed);
 
-	fprintf(stderr, "flip: %d rotated: %d\n", info_flip, info_rotated);
+	const size_t final_x = edge_pos.x + (final_pos_array.x * distance);
 
-	size_t final_x = 0;
-	size_t final_y = 0;
-	if(info_flip == MappedInfoTrue) {
-
-		const Coordinate flipped_edge_pos = {.x = edge_pos.x + ((array_size - 1) * distance),
-		                                     .y = edge_pos.y + ((array_size - 1) * distance)};
-
-		if(info_rotated == MappedInfoTrue) {
-
-		} else {
-
-			fprintf(stderr, "edge: %zu %zu  final: %zu %zu flipped: %zu %zu\n", edge_pos.x,
-			        edge_pos.y, final_pos_array.x, final_pos_array.y, flipped_edge_pos.x,
-			        flipped_edge_pos.y);
-
-			CHECKED_SUB(final_x, flipped_edge_pos.x, (final_pos_array.x * distance));
-
-			final_y = edge_pos.y + (final_pos_array.y * distance);
-		}
-
-	} else {
-		final_x = edge_pos.x + (final_pos_array.x * distance);
-
-		final_y = edge_pos.y + (final_pos_array.y * distance);
-
-		if(info_rotated == MappedInfoTrue) {
-			const size_t temp = final_x;
-			final_x = final_y;
-			final_y = temp;
-		}
-	}
+	const size_t final_y = edge_pos.y + (final_pos_array.y * distance);
 
 	const Coordinate final_pos = {.x = final_x, .y = final_y};
 
