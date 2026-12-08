@@ -147,7 +147,7 @@ static DayResult solve_day03(const tstr* input, const bool is_example, const Day
 			square_size = part.len;
 			tiles = malloc(sizeof(Tile) * square_size * square_size);
 
-			if(tiles == NULL){
+			if(tiles == NULL) {
 				ABORT_WITH_MESSAGE("OOM");
 			}
 
@@ -185,7 +185,7 @@ static DayResult solve_day03(const tstr* input, const bool is_example, const Day
 
 	free(tiles);
 
-	DayResult result = (DayResult)sum;
+	DayResult result = DAY_RESULT_NUMBER(sum);
 
 	return result;
 }
@@ -203,11 +203,11 @@ static const DayStruct day03 = {
     .solve_fn = solve_day03,
     .results = {.example =
                     {
-                        .first = 2,
-                        .second = 196,
+                        .first = DAY_RESULT_NUMBER(2),
+                        .second = DAY_RESULT_NUMBER(196),
                     },
-                .real = {.first = {.has_result = true, .result = 300},
-                         .second = {.has_result = true, .result = 1219}}},
+                .real = {.first = {.has_result = true, .result = DAY_RESULT_NUMBER(300)},
+                         .second = {.has_result = true, .result = DAY_RESULT_NUMBER(1219)}}},
 };
 
 REGISTER_AOC_DAY(3, day03)

@@ -231,7 +231,7 @@ static DayResult solve_day06(const tstr* input, const bool is_example, const Day
 		ABORT_WITH_MESSAGE("no middle found");
 	}
 
-	DayResult result = (DayResult)middle.value.value;
+	DayResult result = DAY_RESULT_NUMBER(middle.value.value);
 
 	UNUSED(is_example);
 	UNUSED(part);
@@ -252,11 +252,11 @@ static const DayStruct day06 = {
     .solve_fn = solve_day06,
     .results = {.example =
                     {
-                        .first = 6,
-                        .second = -1,
+                        .first = DAY_RESULT_NUMBER(6),
+                        .second = DAY_RESULT_NUMBER(-1),
                     },
-                .real = {.first = {.has_result = false, .result = -1},
-                         .second = {.has_result = false, .result = -1}}},
+                .real = {.first = {.has_result = true, .result = DAY_RESULT_NUMBER(1555)},
+                         .second = {.has_result = false, .result = DAY_RESULT_NUMBER(-1)}}},
 };
 
 REGISTER_AOC_DAY(6, day06)

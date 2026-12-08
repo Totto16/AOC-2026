@@ -236,7 +236,7 @@ static DayResult solve_day04(const tstr* input, const bool is_example, const Day
 
 	UNUSED(is_example);
 
-	DayResult result = (DayResult)sum;
+	DayResult result = DAY_RESULT_NUMBER(sum);
 
 	return result;
 }
@@ -254,11 +254,11 @@ static const DayStruct day04 = {
     .solve_fn = solve_day04,
     .results = {.example =
                     {
-                        .first = 16,
-                        .second = 16,
+                        .first = DAY_RESULT_NUMBER(16),
+                        .second = DAY_RESULT_NUMBER(16),
                     },
-                .real = {.first = {.has_result = true, .result = 8117},
-                         .second = {.has_result = true, .result = 1898}}},
+                .real = {.first = {.has_result = true, .result = DAY_RESULT_NUMBER(8117)},
+                         .second = {.has_result = true, .result = DAY_RESULT_NUMBER(1898)}}},
 };
 
 REGISTER_AOC_DAY(4, day04)

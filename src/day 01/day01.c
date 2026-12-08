@@ -131,13 +131,15 @@ static DayResult solve_day01(const tstr* input, const bool is_example, const Day
 			insert_if_bigger(&max_states, state, 0);
 		}
 
-		DayResult result = 1;
+		uint64_t sum = 1;
+
 		for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-			result = result * (DayResult)max_states[i].id.id;
+			sum = sum * max_states[i].id.id;
 		}
 
 		free_idmap(&map);
 
+		DayResult result = DAY_RESULT_NUMBER(sum);
 		return result;
 	}
 
@@ -156,12 +158,15 @@ static DayResult solve_day01(const tstr* input, const bool is_example, const Day
 		insert_if_smaller(&min_states, state, 0);
 	}
 
-	DayResult result = 1;
+	uint64_t sum = 1;
+
 	for(size_t i = 0; i < USE_TOP_AMOUNT; ++i) {
-		result = result * (DayResult)min_states[i].id.id;
+		sum = sum * min_states[i].id.id;
 	}
 
 	free_idmap(&map);
+
+	DayResult result = DAY_RESULT_NUMBER(sum);
 
 	return result;
 }
@@ -179,11 +184,11 @@ static const DayStruct day01 = {
     .solve_fn = solve_day01,
     .results = {.example =
                     {
-                        .first = 186276,
-                        .second = 193050,
+                        .first = DAY_RESULT_NUMBER(186276),
+                        .second = DAY_RESULT_NUMBER(193050),
                     },
-                .real = {.first = {.has_result = true, .result = 50516100},
-                         .second = {.has_result = true, .result = 65444400}}},
+                .real = {.first = {.has_result = true, .result = DAY_RESULT_NUMBER(50516100)},
+                         .second = {.has_result = true, .result = DAY_RESULT_NUMBER(65444400)}}},
 };
 
 REGISTER_AOC_DAY(1, day01)

@@ -90,7 +90,7 @@ static DayResult solve_part1(const tstr* input) {
 		sum += travel;
 	}
 
-	DayResult result = (DayResult)sum;
+	DayResult result = DAY_RESULT_NUMBER(sum);
 
 	free_colors_array(&colors);
 
@@ -150,7 +150,7 @@ static DayResult solve_part2(const tstr* input) {
 		}
 	}
 
-	DayResult result = (DayResult)sum;
+	DayResult result = DAY_RESULT_NUMBER(sum);
 
 	return result;
 }
@@ -178,11 +178,11 @@ static const DayStruct day02 = {
     .solve_fn = solve_day02,
     .results = {.example =
                     {
-                        .first = 16,
-                        .second = 32,
+                        .first = DAY_RESULT_NUMBER(16),
+                        .second = DAY_RESULT_NUMBER(32),
                     },
-                .real = {.first = {.has_result = true, .result = 3701},
-                         .second = {.has_result = true, .result = 6091}}},
+                .real = {.first = {.has_result = true, .result = DAY_RESULT_NUMBER(3701)},
+                         .second = {.has_result = true, .result = DAY_RESULT_NUMBER(6091)}}},
 };
 
 REGISTER_AOC_DAY(2, day02)
