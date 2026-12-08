@@ -170,60 +170,155 @@ static void recursive_distance_determination_impl(LightMap* map, const LightInfo
 	}
 }
 
-static LightInfo2* find_adjacent_edge_recursive(LightMap2* map, Light* lights_array,
-                                                const Light* start_edge_light,
-                                                const LightInfo2* parent, Light parent_light,
-                                                size_t hops_left) {
+typedef struct {
+	Light light;
+	LightInfo2* info;
+} Node;
 
-	// this is a DFS (depth first search)
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type) */
+TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(Node)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type) */
 
-	if(hops_left == 0) {
-		return NULL;
+typedef TVEC_TYPENAME(Node) NodesArray;
+
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Node, node, Monostate, NodeSetImpl)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Node, node, Node, NodeMapImpl)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+
+typedef TMAP_TYPENAME_MAP(NodeMapImpl) NodeMap;
+
+TMAP_HASH_FUNC_SIG(Node, node) {
+	return TMAP_HASH_SCALAR(key.light.value);
+}
+
+TMAP_EQ_FUNC_SIG(Node, node) {
+	return key1.light.value == key2.light.value;
+}
+
+typedef TMAP_TYPENAME_MAP(NodeSetImpl) NodeSet;
+
+static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node parent,
+                                      const size_t array_size) {
+
+	// this is a BFS (breath first search)
+
+	// set it to the the top right, so that the recursive algorithm can set the found
+	// values more easily, without needing to know the size
+	lights_array[array_size - 1] = parent.light;
+	parent.info->array_idx = array_size - 1;
+
+	NodesArray queue = TVEC_EMPTY(Node);
+	size_t head = 0;
+
+	{
+		TvecResult push_res = TVEC_PUSH(Node, &queue, parent);
+
+		if(push_res != TvecResultOk) {
+			ABORT_WITH_MESSAGE("array push OOM");
+		}
 	}
 
-	TMAP_TYPENAME_ITER(LightSetImpl)
-	iter = TMAP_ITER_INIT(LightSetImpl, &(parent->edges));
+	NodeSet visited = TMAP_EMPTY(NodeSetImpl);
 
-	TMAP_TYPENAME_ENTRY(LightSetImpl) value;
+	{
+		TmapInsertResult insert_result =
+		    TMAP_INSERT(NodeSetImpl, &visited, parent, (Monostate){}, false);
 
-	while(TMAP_ITER_NEXT(LightSetImpl, &iter, &value)) {
-
-		//  don't go back, we may still loop., but maintaining a visited array or visited attribute
-		//  per node is more complicated, it would be faster tough
-		if(value.key.value == parent_light.value) {
-			continue;
+		if(insert_result != TmapInsertResultOk) {
+			ABORT_WITH_MESSAGE("invalid insert");
 		}
+	}
 
-		// also don't check the starzing edge
-		if(value.key.value == start_edge_light->value) {
-			continue;
-		}
+	NodeMap came_from = TMAP_EMPTY(NodeMapImpl);
 
-		LightInfo2* info = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+	while(head < TVEC_LENGTH(Node, queue)) {
 
-		if(info == NULL) {
-			ABORT_WITH_MESSAGE("invalid get of edge");
-		}
+		const Node current = TVEC_AT(Node, queue, head);
+		++head;
 
-		const size_t size = TMAP_SIZE(LightSetImpl, &(info->edges));
+		fprintf(stderr, "processing node: %zu\n", current.light.value);
 
-		if(size == 2) {
+		const size_t size = TMAP_SIZE(LightSetImpl, &(current.info->edges));
+
+		if(size == 2 && current.light.value != parent.light.value) {
+			size_t i = 0;
+
 			// we found the edge, set the info and array positions
-			lights_array[hops_left - 1] = value.key;
-			info->array_idx = hops_left - 1;
+			lights_array[i] = current.light;
+			current.info->array_idx = i;
+			++i;
 
-			return info;
+			Node node = current;
+
+			while(true) {
+
+				Node* came_entry = TMAP_GET_MUT(NodeMapImpl, &came_from, node);
+
+				if(came_entry == NULL) {
+					break;
+				}
+
+				lights_array[i] = came_entry->light;
+				came_entry->info->array_idx = i;
+
+				node = *came_entry;
+				++i;
+			}
+
+			if(i != array_size) {
+				fprintf(stderr, "i: %zu\n", i);
+				ABORT_WITH_MESSAGE("invalid path to edge");
+			}
+
+			return current.info;
 		}
 
-		LightInfo2* new_edge = find_adjacent_edge_recursive(map, lights_array, start_edge_light,
-		                                                    info, value.key, hops_left - 1);
+		TMAP_TYPENAME_ITER(LightSetImpl)
+		iter = TMAP_ITER_INIT(LightSetImpl, &(current.info->edges));
 
-		if(new_edge != NULL) {
-			// set the new edge and the info and array positions
-			lights_array[hops_left - 1] = value.key;
-			info->array_idx = hops_left - 1;
+		TMAP_TYPENAME_ENTRY(LightSetImpl) value;
 
-			return new_edge;
+		while(TMAP_ITER_NEXT(LightSetImpl, &iter, &value)) {
+
+			LightInfo2* child_info = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+
+			if(child_info == NULL) {
+				ABORT_WITH_MESSAGE("invalid get of edge");
+			}
+			const Node child = {.info = child_info, .light = value.key};
+
+			const Monostate* visited_entry = TMAP_GET(NodeSetImpl, &visited, child);
+
+			if(visited_entry != NULL) {
+				continue;
+			}
+
+			TmapInsertResult insert_result =
+			    TMAP_INSERT(NodeSetImpl, &visited, child, (Monostate){}, false);
+
+			if(insert_result != TmapInsertResultOk) {
+				ABORT_WITH_MESSAGE("invalid insert");
+			}
+
+			insert_result = TMAP_INSERT(NodeMapImpl, &came_from, child, current, false);
+
+			if(insert_result != TmapInsertResultOk) {
+				ABORT_WITH_MESSAGE("invalid insert");
+			}
+
+			TvecResult push_res = TVEC_PUSH(Node, &queue, child);
+
+			if(push_res != TvecResultOk) {
+				ABORT_WITH_MESSAGE("array push OOM");
+			}
 		}
 	}
 
@@ -445,8 +540,8 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 	// search the fastest path from one edge to the next and then we rotate the grid if the
 	// positions don't match
 
-	// we allocate a 2d array for the temp grid (wrong orientation, but directions for each node +
-	// edge is correct)
+	// we allocate a 2d array for the temp grid (wrong orientation, but directions for each node
+	// + edge is correct)
 
 	const size_t map_size = TMAP_SIZE(LightMap2Impl, map);
 
@@ -483,13 +578,9 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 				// got an edge
 				LightInfo2* edge = TMAP_GET_MUT(LightMap2Impl, map, value.key);
 
-				// set it to the the top right, so that the recursive algorithm can set the found
-				// values more easily, without needing to know the size
-				lights_array[array_size - 1] = value.key;
-				edge->array_idx = array_size - 1;
+				Node edge_node = {.light = value.key, .info = edge};
 
-				LightInfo2* edge2 = find_adjacent_edge_recursive(map, lights_array, &(value.key),
-				                                                 edge, value.key, array_size - 1);
+				LightInfo2* edge2 = find_adjacent_edge(map, lights_array, edge_node, array_size);
 
 				if(edge2 == NULL) {
 					ABORT_WITH_MESSAGE("couldn't find edge");
@@ -500,8 +591,26 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		}
 	}
 
-	// now we have one full row, so we iterate every entry in that row and set the not set neighbors
-	// yet
+	for(size_t i = 0; i < array_size; ++i) {
+		for(size_t j = 0; j < array_size; ++j) {
+
+			const Light* old_edge = &(lights_array[((i)*array_size) + j]);
+			fprintf(stderr, "array: %zu %zu: %zu\n", i, j, old_edge->value);
+
+			if(old_edge->value != INITIAL_LIGHT_VALUE) {
+				const LightInfo2* old_info = TMAP_GET(LightMap2Impl, map, *old_edge);
+
+				if(old_info == NULL) {
+					ABORT_WITH_MESSAGE("invalid get of edge");
+				}
+
+				fprintf(stderr, "array idx: %zu\n", old_info->array_idx);
+			}
+		}
+	}
+
+	// now we have one full row, so we iterate every entry in that row and set the not set
+	// neighbors yet
 	for(size_t i = 1; i < array_size; ++i) {
 		for(size_t j = 0; j < array_size; ++j) {
 
@@ -643,6 +752,11 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 			const Coordinate mapped_coordinate1 = mapped_coordinate[i];
 			const Coordinate mapped_coordinate2 = mapped_coordinate[j];
 
+			fprintf(stderr, "coords: %zu %zu <> %zu %zu\n", pos1.x, pos1.y, pos2.x, pos2.y);
+
+			fprintf(stderr, "M coords: %zu %zu <> %zu %zu\n", mapped_coordinate1.x,
+			        mapped_coordinate1.y, mapped_coordinate2.x, mapped_coordinate2.y);
+
 			if(pos1.x == pos2.x) {
 				if(mapped_coordinate1.x == mapped_coordinate2.x) {
 					UPDATE_ROTATION(MappedInfoFalse);
@@ -692,9 +806,9 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		ABORT_WITH_MESSAGE("implementation error");
 	}
 
-	// TODO: is the distance between nodes just 1, in the explaination it says it is the same? but
-	// its always one or always 2 between all nodes is a difference?   the explanation doesn#t state
-	// that and is written badly :( in the example it is 1,
+	// TODO: is the distance between nodes just 1, in the explaination it says it is the same?
+	// but its always one or always 2 between all nodes is a difference?   the explanation
+	// doesn#t state that and is written badly :( in the example it is 1,
 	const size_t distance = 1;
 
 	// determine which real world position the left edge has
