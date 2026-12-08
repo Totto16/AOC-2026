@@ -24,11 +24,11 @@ static const DayStruct dayXX = {
     .solve_fn = solve_dayXX,
     .results = {.example =
                     {
-                        .first = -1,
-                        .second = -1,
+                        .first = DAY_RESULT_NUMBER(-1),
+                        .second = DAY_RESULT_NUMBER(-1),
                     },
-                .real = {.first = {.has_result = false, .result = -1},
-                         .second = {.has_result = false, .result = -1}}},
+                .real = {.first = {.has_result = false, .result = DAY_RESULT_NUMBER(-1)},
+                         .second = {.has_result = false, .result = DAY_RESULT_NUMBER(-1)}}},
 };
 
 REGISTER_AOC_DAY(XX, dayXX)
