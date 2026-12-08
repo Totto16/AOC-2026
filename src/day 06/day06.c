@@ -19,9 +19,13 @@ TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Light, light, Monostate, LightSetImpl)
 
 typedef TMAP_TYPENAME_MAP(LightSetImpl) LightSet;
 
+typedef uint64_t Distance;
+
+#define INITIAL_DISTANCE (uint64_t)(UINT64_MAX)
+
 typedef struct {
 	LightSet edges;
-	size_t ring;
+	Distance distance;
 } LightInfo;
 
 /* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
@@ -42,8 +46,8 @@ typedef TMAP_TYPENAME_MAP(LightMapImpl) LightMap;
 static void insert_light_into_array(LightMap* map, Light light1, Light light2) {
 
 	LightInfo new_info = {
-	    .ring = 0,
 	    .edges = TMAP_EMPTY(LightSetImpl),
+	    .distance = INITIAL_DISTANCE,
 	};
 
 	TmapInsertResult insert_result = TMAP_INSERT(LightMapImpl, map, light1, new_info, false);
@@ -80,17 +84,10 @@ typedef struct {
 	uint8_t count;
 } InfoAcc;
 
-static void recursive_ring_determination_impl(LightMap* map, const LightInfo* parent) {
+static void recursive_distance_determination_impl(LightMap* map, const LightInfo* parent,
+                                                  Distance previous_distance) {
 
-	fprintf(stderr, "rec in ring: %zu\n", parent->ring);
-
-	const size_t parent_ring = parent->ring;
-
-	if(parent_ring == 0) {
-		ABORT_WITH_MESSAGE("invalid recursion step");
-	}
-
-	InfoAcc next_infos = {.count = 0, .info = {}};
+	const Distance new_distance = previous_distance + 1;
 
 	TMAP_TYPENAME_ITER(LightSetImpl)
 	iter = TMAP_ITER_INIT(LightSetImpl, &(parent->edges));
@@ -102,106 +99,21 @@ static void recursive_ring_determination_impl(LightMap* map, const LightInfo* pa
 		LightInfo* info = TMAP_GET_MUT(LightMapImpl, map, value.key);
 
 		if(info == NULL) {
-			ABORT_WITH_MESSAGE("invalid GET");
+			ABORT_WITH_MESSAGE("invalid get of edge");
 		}
 
-		if(info->ring != 0) {
-			fprintf(stderr, "already has a ring %zu ring %zu\n", value.key.value, info->ring);
-			// no need to do anything, we already vistied all edges from this one
-			continue;
-		}
-
-		const size_t size = TMAP_SIZE(LightSetImpl, &(info->edges));
-
-		if(size == 2) {
-			info->ring = 1;
-			fprintf(stderr, "rescursing into edge %zu ring %zu\n", value.key.value, info->ring);
-			recursive_ring_determination_impl(map, info);
-		} else if(size == 3) {
-			fprintf(stderr, "rescursing into edge %zu ring %zu\n", value.key.value, info->ring);
-			info->ring = 1;
-			recursive_ring_determination_impl(map, info);
-		} else if(size == 4) {
-			// check all neighbors of this node, if we have info about all, we can determine it,
-			// otherwise we skip it, until we have enough info, which should be after the recursion
-			// from all neighbors of the parent node finished
-
-			InfoAcc child_info = {.count = 0, .info = {}};
-
-			TMAP_TYPENAME_ITER(LightSetImpl)
-			iter2 = TMAP_ITER_INIT(LightSetImpl, &(info->edges));
-
-			TMAP_TYPENAME_ENTRY(LightSetImpl) value2;
-
-			while(TMAP_ITER_NEXT(LightSetImpl, &iter2, &value2)) {
-
-				LightInfo* info2 = TMAP_GET_MUT(LightMapImpl, map, value2.key);
-
-				if(info2 == NULL) {
-					ABORT_WITH_MESSAGE("invalid GET");
-				}
-				if(child_info.count >= 4) {
-					ABORT_WITH_MESSAGE("invalid edges count");
-				}
-
-				fprintf(stderr, "size 4 info: %zu ring %zu\n", value2.key.value, info2->ring);
-
-				child_info.info[child_info.count] = info2;
-				child_info.count++;
-			}
-
-			if(child_info.count != 4) {
-				ABORT_WITH_MESSAGE("invalid children size");
-			}
-
-			size_t zero_count = 0;
-			bool have_parent_ring = false;
-			size_t parent_ring = 0;
-			bool not_enough_info = false;
-
-			for(size_t i = 0; i < 4; ++i) {
-				const LightInfo* ch_info = child_info.info[i];
-				fprintf(stderr, "RING %zu\n", ch_info->ring);
-
-				if(ch_info->ring == 0) {
-					zero_count++;
-				} else if(have_parent_ring) {
-					if(ch_info->ring != parent_ring) {
-						not_enough_info = true;
-					}
-				} else {
-					parent_ring = ch_info->ring;
-					have_parent_ring = true;
-				}
-			}
-
-			if(not_enough_info) {
-				if(next_infos.count >= 4) {
-					ABORT_WITH_MESSAGE("invalid edges count");
-				}
-
-				next_infos.info[next_infos.count] = info;
-				next_infos.count++;
-			} else if(zero_count <= 2 && have_parent_ring) {
-				info->ring = parent_ring + 1;
-			} else {
-
-				ABORT_WITH_MESSAGE("TODO: what to do here");
-			}
-
+		if(info->distance <= new_distance) {
+			// no need to recurse into this node, as it already has a better or equal path
 		} else {
-			ABORT_WITH_MESSAGE("invalid edges count");
+			info->distance = new_distance;
+			recursive_distance_determination_impl(map, info, new_distance);
 		}
 	}
-
-	// TODO: process the rest
 }
 
-static void determine_rings(LightMap* map) {
+static void determine_distance(LightMap* map) {
 
-	LightInfo* edge = NULL;
-
-	// get an edge
+	size_t edge_count = 0;
 
 	{
 
@@ -215,30 +127,23 @@ static void determine_rings(LightMap* map) {
 			const size_t size = TMAP_SIZE(LightSetImpl, &(value.value.edges));
 
 			if(size == 2) {
-				fprintf(stderr, "edge: %zu \n", value.key.value);
-				edge = TMAP_GET_MUT(LightMapImpl, map, value.key);
-				edge->ring = 1;
-				break;
+				// start with all edges
+				LightInfo* edge = TMAP_GET_MUT(LightMapImpl, map, value.key);
+				edge->distance = 0;
+				recursive_distance_determination_impl(map, edge, 0);
+				++edge_count;
 			}
 		}
 	}
 
-	if(edge == NULL) {
-		ABORT_WITH_MESSAGE("couldn't find edge");
+	if(edge_count != 4) {
+		ABORT_WITH_MESSAGE("couldn't find all edges");
 	}
-
-	// now visit all edges from an edge and determine it's ring number
-	// all nodes on the outer ring have sizes 2 or 3, all other have 4, but we can say if we are
-	// on the same or another ring as the parent, by determining all values from neighbors
-
-	fprintf(stderr, "PROCESSING EDGE at ring : %zu\n", edge->ring);
-
-	recursive_ring_determination_impl(map, edge);
 }
 
 typedef struct {
 	Light value;
-	uint64_t ring;
+	Distance distance;
 	bool found;
 } Middle;
 
@@ -302,9 +207,9 @@ static DayResult solve_day06(const tstr* input, const bool is_example, const Day
 		}
 	}
 
-	determine_rings(&map);
+	determine_distance(&map);
 
-	Middle middle = {.found = false, .ring = 0, .value = (Light){.value = 0}};
+	Middle middle = {.found = false, .distance = 0, .value = (Light){.value = 0}};
 
 	TMAP_TYPENAME_ITER(LightMapImpl)
 	iter = TMAP_ITER_INIT(LightMapImpl, &map);
@@ -313,12 +218,12 @@ static DayResult solve_day06(const tstr* input, const bool is_example, const Day
 
 	while(TMAP_ITER_NEXT(LightMapImpl, &iter, &value)) {
 
-		if(value.value.ring == 0) {
-			ABORT_WITH_MESSAGE("unclassified node");
+		if(value.value.distance == INITIAL_DISTANCE) {
+			ABORT_WITH_MESSAGE("missing distance for node");
 		}
 
-		if(value.value.ring > middle.ring) {
-			middle = (Middle){.found = true, .ring = value.value.ring, .value = value.key};
+		if(value.value.distance > middle.distance) {
+			middle = (Middle){.found = true, .distance = value.value.distance, .value = value.key};
 		}
 	}
 
