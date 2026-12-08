@@ -795,3 +795,29 @@ bool day_result_eq(const DayResult* result1, const DayResult* result2) {
 		}
 	}
 }
+
+IMPLEMENT_COLOR_CUSTOM_FORMATTER(DayResult, day_result) {
+	switch(day_result->type) {
+		case DayResultTypeNumber: {
+			const DayResultNumber* number = &(day_result->data.number);
+
+			tstr result = tstr_from("");
+
+			TStrResult res = tstr_fmt(&result, DAY_RESULT_NUMBER_FMT, *number);
+
+			if(res != TStrResultOk) {
+				return tstr_null();
+			}
+
+			return result;
+		}
+		case DayResultTypeString: {
+			const tstr* string = &(day_result->data.string);
+
+			return tstr_dup(string);
+		}
+		default: {
+			return tstr_null();
+		}
+	}
+}
