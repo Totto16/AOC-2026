@@ -404,7 +404,7 @@ static void get_optional_example_entry_from_json_impl(JsonValue value, Example* 
 
 			IF_JSON_VALUE_IS_NUMBER_CONST(result_value) {
 
-				example->expected = DAY_RESULT_NUMBER((int64_t)number.value);
+				example->expected = DAY_RESULT_NUMBER((DayResultNumber)number.value);
 				goto ok;
 			}
 
@@ -766,4 +766,32 @@ bool run_day(const DayStruct* const day, const size_t day_num, CliOptions option
 
 	FREE_AT_END();
 	return true;
+}
+
+bool day_result_eq(const DayResult* result1, const DayResult* result2) {
+	if(result1 == NULL || result2 == NULL) {
+		return false;
+	}
+
+	if(result1->type != result2->type) {
+		return false;
+	}
+
+	switch(result1->type) {
+		case DayResultTypeNumber: {
+			const DayResultNumber* number1 = &(result1->data.number);
+			const DayResultNumber* number2 = &(result2->data.number);
+
+			return *number1 == *number2;
+		}
+		case DayResultTypeString: {
+			const tstr* string1 = &(result1->data.string);
+			const tstr* string2 = &(result2->data.string);
+
+			return tstr_eq(string1, string2);
+		}
+		default: {
+			return false;
+		}
+	}
 }

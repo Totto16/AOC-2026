@@ -12,20 +12,22 @@
 #include <tcolored_cio/fprintf.h>
 
 typedef enum : uint8_t {
-	DayResultNumber = 0,
-	DayResultString,
+	DayResultTypeNumber = 0,
+	DayResultTypeString,
 } DayResultType;
+
+typedef int64_t DayResultNumber;
 
 typedef struct {
 	DayResultType type;
 	union {
-		int64_t number;
+		DayResultNumber number;
 		tstr string;
 	} data;
 } DayResult;
 
-#define DAY_RESULT_NUMBER(num) ((DayResult){.type = DayResultNumber, .data = {.number = (num)}})
-#define DAY_RESULT_STRING(str) ((DayResult){.type = DayResultString, .data = {.string = (str)}})
+#define DAY_RESULT_NUMBER(num) ((DayResult){.type = DayResultTypeNumber, .data = {.number = (num)}})
+#define DAY_RESULT_STRING(str) ((DayResult){.type = DayResultTypeString, .data = {.string = (str)}})
 
 typedef enum : bool {
 	DayPart1 = false,
