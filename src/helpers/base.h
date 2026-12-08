@@ -8,9 +8,24 @@
 #include <stdint.h>
 #include <tstr.h>
 
+#include <tcolored_cio/custom_formatter.h>
 #include <tcolored_cio/fprintf.h>
 
-typedef int64_t DayResult;
+typedef enum : uint8_t {
+	DayResultNumber = 0,
+	DayResultString,
+} DayResultType;
+
+typedef struct {
+	DayResultType type;
+	union {
+		int64_t number;
+		tstr string;
+	} data;
+} DayResult;
+
+#define DAY_RESULT_NUMBER(num) ((DayResult){.type = DayResultNumber, .data = {.number = (num)}})
+#define DAY_RESULT_STRING(str) ((DayResult){.type = DayResultString, .data = {.string = (str)}})
 
 typedef enum : bool {
 	DayPart1 = false,
@@ -63,6 +78,8 @@ typedef struct {
 	DayResults results;
 } DayStruct;
 
+bool day_result_eq(const DayResult* result1, const DayResult* result2);
+
 bool run_day(const DayStruct* day, size_t day_num, CliOptions options);
 
 #define DAYS_IN_AOC 25
@@ -100,8 +117,12 @@ bool can_run_day_by_number(size_t num);
 		exit(1); \
 	} while(false)
 
-#define DAY_RESULT_FMT "%" PRId64
-
 #define UINT64_T_FMT "%" PRIu64
 
 #define SIZE_T_FMT "%zu"
+
+#define DAY_RESULT_FMT FPRINTF_CUSTOM_FMT
+
+#define DAY_RESULT_NUMBER_FMT "%" PRId64
+
+DEFINE_COLOR_CUSTOM_FORMATTER(DayResult);

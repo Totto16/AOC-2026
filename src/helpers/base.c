@@ -151,7 +151,7 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, C
 
 	tstr_free(&example_content);
 
-	if(result != expected_result) {
+	if(!day_result_eq(&result, &expected_result)) {
 		tcolored_cio_fprintf(
 		    stderr,
 		    COLOR_RED
@@ -159,18 +159,19 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, C
 		    " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
 		    " Example result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
 		    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
-		    day_num, part_to_human_readable(part), expected_result, result);
+		    day_num, part_to_human_readable(part), USE_CUSTOM_FORMATTER(DayResult, expected_result),
+		    USE_CUSTOM_FORMATTER(DayResult, result));
 		return false;
 	}
 
 	if(options.verbose) {
-		tcolored_cio_fprintf(stdout,
-		                     COLOR_WHITE
-		                     "[VERBOSE] " COLOR_CYAN
-		                     "Example result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
-		                     " at " COLOR_YELLOW "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
-		                     ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
-		                     day_num, part_to_human_readable(part), result);
+		tcolored_cio_fprintf(
+		    stdout,
+		    COLOR_WHITE "[VERBOSE] " COLOR_CYAN
+		                "Example result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
+		                " at " COLOR_YELLOW "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
+		                ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
+		    day_num, part_to_human_readable(part), USE_CUSTOM_FORMATTER(DayResult, result));
 	}
 
 	return true;
@@ -240,14 +241,16 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, CliO
 	tstr_free(&content);
 
 	if(expected_result.has_result) {
-		if(result != expected_result.result) {
+		if(!day_result_eq(&result, &expected_result.result)) {
 			tcolored_cio_fprintf(
 			    stderr,
 			    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
 			              "part" COLOR_CYAN " " SIZE_T_FMT COLOR_RED ":" COLOR_YELLOW
 			              " Result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
 			              " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
-			    day_num, part_to_human_readable(part), expected_result.result, result);
+			    day_num, part_to_human_readable(part),
+			    USE_CUSTOM_FORMATTER(DayResult, expected_result.result),
+			    USE_CUSTOM_FORMATTER(DayResult, result));
 			return false;
 		}
 	} else {
@@ -270,13 +273,13 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, CliO
 	        ? (expected_result.has_result ? TSTR_STATIC_LIT(" [ok]") : TSTR_STATIC_LIT(" [N/A]"))
 	        : TSTR_STATIC_LIT("");
 
-	tcolored_cio_fprintf(stdout,
-	                     COLOR_CYAN
-	                     "Result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN " at " COLOR_YELLOW
-	                     "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
-	                     ": " COLOR_GREEN DAY_RESULT_FMT COLOR_FMT TSTR_FMT "\n" COLOR_RESET,
-	                     day_num, part_to_human_readable(part), result, final_color,
-	                     TSTR_STATIC_FMT_ARGS(color_str));
+	tcolored_cio_fprintf(
+	    stdout,
+	    COLOR_CYAN "Result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN " at " COLOR_YELLOW
+	               "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
+	               ": " COLOR_GREEN DAY_RESULT_FMT COLOR_FMT TSTR_FMT "\n" COLOR_RESET,
+	    day_num, part_to_human_readable(part), USE_CUSTOM_FORMATTER(DayResult, result), final_color,
+	    TSTR_STATIC_FMT_ARGS(color_str));
 
 	return true;
 }
@@ -399,13 +402,27 @@ static void get_optional_example_entry_from_json_impl(JsonValue value, Example* 
 			}
 			JsonValue result_value = json_object_entry_get_value(result_entry);
 
-			IF_JSON_VALUE_IS_NOT_NUMBER(result_value) {
-				ABORT_WITH_MESSAGE("json format error");
+			IF_JSON_VALUE_IS_NUMBER_CONST(result_value) {
+
+				example->expected = DAY_RESULT_NUMBER((int64_t)number.value);
+				goto ok;
 			}
 
-			JsonNumber result_num = json_value_get_as_number(result_value);
+			IF_JSON_VALUE_IS_STRING_CONST(result_value) {
+				tstr str_value = json_string_get_as_str(string);
 
-			example->expected = (uint64_t)result_num.value;
+				if(tstr_is_null(&str_value)) {
+					ABORT_WITH_MESSAGE("internal error");
+				}
+
+				example->expected = DAY_RESULT_STRING(str_value);
+
+				goto ok;
+			}
+
+			ABORT_WITH_MESSAGE("json format error");
+
+		ok:
 		}
 
 		return;
@@ -436,7 +453,7 @@ static void get_optional_example_from_json_impl(JsonValue value, Examples* examp
 			*example_slot = (Example){
 			    .type = SourceTypeString,
 			    .value = tstr_from(""),
-			    .expected = 0,
+			    .expected = DAY_RESULT_NUMBER(0),
 			};
 
 			get_optional_example_entry_from_json_impl(*arr_value, example_slot);
@@ -663,7 +680,7 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 
 		tstr_free(&input);
 
-		if(result != example->expected) {
+		if(!day_result_eq(&result, &(example->expected))) {
 			tcolored_cio_fprintf(
 			    stderr,
 			    COLOR_RED "Error in day " COLOR_CYAN SIZE_T_FMT COLOR_RED " at " COLOR_YELLOW
@@ -671,7 +688,9 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 			              " Example " COLOR_PURPLE "(" SIZE_T_FMT ")" COLOR_YELLOW
 			              " result is not equal: expected " COLOR_GREEN DAY_RESULT_FMT COLOR_YELLOW
 			              " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
-			    day_num, part_to_human_readable(part), i, example->expected, result);
+			    day_num, part_to_human_readable(part), i,
+			    USE_CUSTOM_FORMATTER(DayResult, example->expected),
+			    USE_CUSTOM_FORMATTER(DayResult, result));
 			return false;
 		}
 
@@ -682,7 +701,7 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 			                ")" COLOR_CYAN " result for day " COLOR_PURPLE SIZE_T_FMT COLOR_CYAN
 			                " at " COLOR_YELLOW "part" COLOR_PURPLE " " SIZE_T_FMT COLOR_CYAN
 			                ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
-			    i, day_num, part_to_human_readable(part), result);
+			    i, day_num, part_to_human_readable(part), USE_CUSTOM_FORMATTER(DayResult, result));
 		}
 	}
 
