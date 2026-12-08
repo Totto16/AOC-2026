@@ -1,7 +1,7 @@
 [wrap-git]
 directory = tcolored_cio
 url = https://github.com/Totto16/tcolored_cio.git
-revision = e38be534cf9a018fe986834be17420f374aee9b3
+revision = da52b9b711ea6b0fcdfc045131f70a219d5d95be
 depth = 1
 
 [provide]
