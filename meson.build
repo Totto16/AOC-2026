@@ -50,6 +50,13 @@ deps += dependency(
     version: ['>=1.0.1', '<2'],
 )
 
+cc = meson.get_compiler('c')
+
+m_dep = cc.find_library('m', required: false)
+if m_dep.found()
+    deps += m_dep
+endif
+
 src_files = []
 inc_dirs = []
 

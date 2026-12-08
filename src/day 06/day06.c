@@ -3,9 +3,15 @@
 #include <tmap.h>
 #include <tvec.h>
 
+#include <math.h>
+
 typedef struct {
 	uint64_t value;
 } Light;
+
+#define INITIAL_LIGHT_VALUE (uint64_t)(UINT64_MAX)
+
+#define INITIAL_LIGHT ((Light){.value = INITIAL_LIGHT_VALUE})
 
 typedef struct {
 	bool _unused;
@@ -23,6 +29,8 @@ typedef uint64_t Distance;
 
 #define INITIAL_DISTANCE (uint64_t)(UINT64_MAX)
 
+// NOTE: I said edge in two different contexts, edge of the grid, and edge of the tree / graph, it's
+// confusing,m sorry to whoever is reading this
 typedef struct {
 	LightSet edges;
 	Distance distance;
@@ -43,22 +51,11 @@ TMAP_EQ_FUNC_SIG(Light, light) {
 
 typedef TMAP_TYPENAME_MAP(LightMapImpl) LightMap;
 
-typedef struct {
-	size_t x;
-	size_t y;
-} Coordinate;
-
-#define INITIAL_COORDINATE_POS (size_t)(SIZE_MAX)
-
-#define INITIAL_COORDINATE \
-	((Coordinate){ \
-	    .x = INITIAL_COORDINATE_POS, \
-	    .y = INITIAL_COORDINATE_POS, \
-	})
+#define INITIAL_ARRAY_IDX (size_t)(SIZE_MAX)
 
 typedef struct {
 	LightSet edges;
-	Coordinate position;
+	size_t array_idx;
 } LightInfo2;
 
 /* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
@@ -109,7 +106,7 @@ static void insert_light_into_array2(LightMap2* map, Light light1, Light light2)
 
 	LightInfo2 new_info = {
 	    .edges = TMAP_EMPTY(LightSetImpl),
-	    .position = INITIAL_COORDINATE,
+	    .array_idx = INITIAL_ARRAY_IDX,
 	};
 
 	TmapInsertResult insert_result = TMAP_INSERT(LightMap2Impl, map, light1, new_info, false);
@@ -171,6 +168,66 @@ static void recursive_distance_determination_impl(LightMap* map, const LightInfo
 			recursive_distance_determination_impl(map, info, new_distance);
 		}
 	}
+}
+
+static LightInfo2* find_adjacent_edge_recursive(LightMap2* map, Light* lights_array,
+                                                const Light* start_edge_light,
+                                                const LightInfo2* parent, Light parent_light,
+                                                size_t hops_left) {
+
+	// this is a DFS (depth first search)
+
+	if(hops_left == 0) {
+		return NULL;
+	}
+
+	TMAP_TYPENAME_ITER(LightSetImpl)
+	iter = TMAP_ITER_INIT(LightSetImpl, &(parent->edges));
+
+	TMAP_TYPENAME_ENTRY(LightSetImpl) value;
+
+	while(TMAP_ITER_NEXT(LightSetImpl, &iter, &value)) {
+
+		//  don't go back, we may still loop., but maintaining a visited array or visited attribute
+		//  per node is more complicated, it would be faster tough
+		if(value.key.value == parent_light.value) {
+			continue;
+		}
+
+		// also don't check the starzing edge
+		if(value.key.value == start_edge_light->value) {
+			continue;
+		}
+
+		LightInfo2* info = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+
+		if(info == NULL) {
+			ABORT_WITH_MESSAGE("invalid get of edge");
+		}
+
+		const size_t size = TMAP_SIZE(LightSetImpl, &(info->edges));
+
+		if(size == 2) {
+			// we found the edge, set the info and array positions
+			lights_array[hops_left - 1] = value.key;
+			info->array_idx = hops_left - 1;
+
+			return info;
+		}
+
+		LightInfo2* new_edge = find_adjacent_edge_recursive(map, lights_array, start_edge_light,
+		                                                    info, value.key, hops_left - 1);
+
+		if(new_edge != NULL) {
+			// set the new edge and the info and array positions
+			lights_array[hops_left - 1] = value.key;
+			info->array_idx = hops_left - 1;
+
+			return new_edge;
+		}
+	}
+
+	return NULL;
 }
 
 static void determine_distance(LightMap* map) {
@@ -297,19 +354,121 @@ static DayResult solve_part1(const tstr* input) {
 	return result;
 }
 
+typedef struct {
+	size_t x;
+	size_t y;
+} Coordinate;
+
+#define INITIAL_COORDINATE_POS (size_t)(SIZE_MAX)
+
+#define INITIAL_COORDINATE \
+	((Coordinate){ \
+	    .x = INITIAL_COORDINATE_POS, \
+	    .y = INITIAL_COORDINATE_POS, \
+	})
+
 #define ID_POSITIONS_SIZE 3
 
 typedef struct {
 	Coordinate coordinates[ID_POSITIONS_SIZE];
 } IdPositions;
 
-static void determine_coordinates(LightMap2* map, const IdPositions* positions) {
+typedef struct {
+	Light light;
+	LightInfo2* info;
+} TempEdge;
 
-	// set the know coordinates
+static bool helper_is_correct_edge(LightMap2* map, const TempEdge* edge) {
+
+	const LightInfo2* info = TMAP_GET(LightMap2Impl, map, edge->light);
+
+	if(info == NULL) {
+		ABORT_WITH_MESSAGE("invalid get of edge");
+	}
+
+	size_t unknown_edges = 0;
+
+	TMAP_TYPENAME_ITER(LightSetImpl)
+	iter = TMAP_ITER_INIT(LightSetImpl, &(info->edges));
+
+	TMAP_TYPENAME_ENTRY(LightSetImpl) value;
+
+	while(TMAP_ITER_NEXT(LightSetImpl, &iter, &value)) {
+
+		LightInfo2* edge_info = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+
+		if(edge_info == NULL) {
+			ABORT_WITH_MESSAGE("invalid get of edge");
+		}
+
+		//  don't set already set ones
+		if(edge_info->array_idx == INITIAL_ARRAY_IDX) {
+			unknown_edges++;
+		}
+	}
+
+	return unknown_edges == 1;
+}
+
+typedef enum : uint8_t {
+	MappedInfoFalse = 0,
+	MappedInfoTrue = 1,
+
+	MappedInfoUnknown = 0xFF,
+} MappedInfo;
+
+static MappedInfo get_flipped_info(size_t o1, size_t o2, size_t n1, size_t n2) {
+
+	if(o1 > o2) {
+		if(n1 > n2) {
+			return MappedInfoFalse;
+		} else if(n1 == n2) {
+			ABORT_WITH_MESSAGE("implementation error: same point in flip calculation");
+		}
+		return MappedInfoTrue;
+	} else if(o1 == o2) {
+		ABORT_WITH_MESSAGE("implementation error: same point in flip calculation");
+	} else {
+		if(n1 > n2) {
+			return MappedInfoTrue;
+		} else if(n1 == n2) {
+			ABORT_WITH_MESSAGE("implementation error: same point in flip calculation");
+		}
+		return MappedInfoFalse;
+	}
+}
+
+static Coordinate determine_coordinates(LightMap2* map, const IdPositions* positions,
+                                        Light id_for_coordinates) {
+
+	// we can align the grid semi-correctly without any known positions just based on edges, we
+	// search the fastest path from one edge to the next and then we rotate the grid if the
+	// positions don't match
+
+	// we allocate a 2d array for the temp grid (wrong orientation, but directions for each node +
+	// edge is correct)
+
+	const size_t map_size = TMAP_SIZE(LightMap2Impl, map);
+
+	const size_t array_size = sqrt(map_size);
+
+	fprintf(stderr, "array size: %zu\n", array_size);
+
+	if(array_size * array_size != map_size) {
+		ABORT_WITH_MESSAGE("not a grid");
+	}
+
+	Light* lights_array = malloc(sizeof(Light) * array_size * array_size);
+
+	// could us memset for speed, but maybe the optimizer catches that?
+	for(size_t i = 0; i < array_size; ++i) {
+		for(size_t j = 0; j < array_size; ++j) {
+			lights_array[(i * array_size) + j] = INITIAL_LIGHT;
+		}
+	}
+
 	{
-
-		const Light light_positions[ID_POSITIONS_SIZE] = {(Light){.value = 1}, (Light){.value = 2},
-		                                                  (Light){.value = 3}};
+		// find one edge and then one of the adjacent ones
 
 		TMAP_TYPENAME_ITER(LightMap2Impl)
 		iter = TMAP_ITER_INIT(LightMap2Impl, map);
@@ -318,20 +477,310 @@ static void determine_coordinates(LightMap2* map, const IdPositions* positions) 
 
 		while(TMAP_ITER_NEXT(LightMap2Impl, &iter, &value)) {
 
-			for(size_t i = 0; i < ID_POSITIONS_SIZE; ++i) {
-				if(value.key.value == light_positions[i].value) {
+			const size_t size = TMAP_SIZE(LightSetImpl, &(value.value.edges));
 
-					LightInfo2* info = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+			if(size == 2) {
+				// got an edge
+				LightInfo2* edge = TMAP_GET_MUT(LightMap2Impl, map, value.key);
 
-					if(info == NULL) {
-						ABORT_WITH_MESSAGE("invalid get of edge");
-					}
+				// set it to the the top right, so that the recursive algorithm can set the found
+				// values more easily, without needing to know the size
+				lights_array[array_size - 1] = value.key;
+				edge->array_idx = array_size - 1;
 
-					info->position = positions->coordinates[i];
+				LightInfo2* edge2 = find_adjacent_edge_recursive(map, lights_array, &(value.key),
+				                                                 edge, value.key, array_size - 1);
+
+				if(edge2 == NULL) {
+					ABORT_WITH_MESSAGE("couldn't find edge");
+				}
+
+				break;
+			}
+		}
+	}
+
+	// now we have one full row, so we iterate every entry in that row and set the not set neighbors
+	// yet
+	for(size_t i = 1; i < array_size; ++i) {
+		for(size_t j = 0; j < array_size; ++j) {
+
+			const Light* old_edge = &(lights_array[((i - 1) * array_size) + j]);
+			Light* new_edge = &(lights_array[(i * array_size) + j]);
+
+			const LightInfo2* old_info = TMAP_GET(LightMap2Impl, map, *old_edge);
+
+			if(old_info == NULL) {
+				ABORT_WITH_MESSAGE("invalid get of edge");
+			}
+
+			TempEdge edges[2] = {};
+			size_t edges_count = 0;
+
+			TMAP_TYPENAME_ITER(LightSetImpl)
+			iter = TMAP_ITER_INIT(LightSetImpl, &(old_info->edges));
+
+			TMAP_TYPENAME_ENTRY(LightSetImpl) value;
+
+			while(TMAP_ITER_NEXT(LightSetImpl, &iter, &value)) {
+
+				LightInfo2* edge_info = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+
+				if(edge_info == NULL) {
+					ABORT_WITH_MESSAGE("invalid get of edge");
+				}
+
+				//  don't set already set ones
+				if(edge_info->array_idx != INITIAL_ARRAY_IDX) {
+					continue;
+				}
+
+				if(edges_count >= 2) {
+					ABORT_WITH_MESSAGE("no more than 2 edges should be unset per array index");
+				}
+
+				edges[edges_count] = (TempEdge){.info = edge_info, .light = value.key};
+				edges_count++;
+			}
+
+			if(edges_count == 0) {
+				ABORT_WITH_MESSAGE("at least one edge should be unset per array index");
+			} else if(edges_count == 1) {
+				// only one edge, so this is the correct one
+				*new_edge = edges[0].light;
+				edges[0].info->array_idx = (i * array_size) + j;
+			} else {
+
+				if(edges_count != 2) {
+					ABORT_WITH_MESSAGE("implementation error");
+				}
+				// check which edge is the correct one
+
+				bool first_correct = helper_is_correct_edge(map, &(edges[0]));
+
+				bool second_correct = helper_is_correct_edge(map, &(edges[1]));
+
+				if(first_correct == second_correct) {
+					ABORT_WITH_MESSAGE("implementation error");
+				}
+
+				if(first_correct) {
+					*new_edge = edges[0].light;
+					edges[0].info->array_idx = (i * array_size) + j;
+				} else {
+					*new_edge = edges[1].light;
+					edges[1].info->array_idx = (i * array_size) + j;
 				}
 			}
 		}
 	}
+
+	// determine the states for this grid, is it flipped? is it rotated?
+
+	const Light light_positions[ID_POSITIONS_SIZE] = {(Light){.value = 1}, (Light){.value = 2},
+	                                                  (Light){.value = 3}};
+
+	Coordinate mapped_coordinate[ID_POSITIONS_SIZE] = {};
+
+	for(size_t i = 0; i < ID_POSITIONS_SIZE; ++i) {
+
+		LightInfo2* info = TMAP_GET_MUT(LightMap2Impl, map, light_positions[i]);
+
+		if(info == NULL) {
+			ABORT_WITH_MESSAGE("invalid get of edge");
+		}
+
+		if(info->array_idx == INITIAL_ARRAY_IDX) {
+			ABORT_WITH_MESSAGE("implementation error");
+		}
+
+		mapped_coordinate[i] =
+		    (Coordinate){.x = info->array_idx % array_size, .y = info->array_idx / array_size};
+	}
+
+	for(size_t i = 0; i < array_size; ++i) {
+		for(size_t j = 0; j < array_size; ++j) {
+
+			const Light* old_edge = &(lights_array[((i)*array_size) + j]);
+			fprintf(stderr, "array: %zu %zu: %zu\n", i, j, old_edge->value);
+		}
+	}
+
+#define UPDATE_ROTATION(new) \
+	do { \
+		if(info_rotated == MappedInfoUnknown) { \
+			info_rotated = (new); \
+		} else if(info_rotated == (new)) { \
+			/* noop*/ \
+		} else { \
+			ABORT_WITH_MESSAGE("implementation error: rotation: two points say something else"); \
+		} \
+	} while(false)
+
+#define UPDATE_FLIP(new) \
+	do { \
+		if(info_flip == MappedInfoUnknown) { \
+			info_flip = (new); \
+		} else if(info_flip == (new)) { \
+			/* noop*/ \
+		} else { \
+			ABORT_WITH_MESSAGE("implementation error: flip: two points say something else"); \
+		} \
+	} while(false)
+
+	MappedInfo info_rotated = MappedInfoUnknown;
+	MappedInfo info_flip = MappedInfoUnknown;
+
+	for(size_t i = 0; i < ID_POSITIONS_SIZE; ++i) {
+		for(size_t j = 0; j < ID_POSITIONS_SIZE; ++j) {
+			if(i == j) {
+				continue;
+			}
+
+			const Coordinate pos1 = positions->coordinates[i];
+			const Coordinate pos2 = positions->coordinates[j];
+
+			const Coordinate mapped_coordinate1 = mapped_coordinate[i];
+			const Coordinate mapped_coordinate2 = mapped_coordinate[j];
+
+			if(pos1.x == pos2.x) {
+				if(mapped_coordinate1.x == mapped_coordinate2.x) {
+					UPDATE_ROTATION(MappedInfoFalse);
+
+					MappedInfo flip_type = get_flipped_info(pos1.y, pos2.y, mapped_coordinate1.y,
+					                                        mapped_coordinate2.y);
+					UPDATE_FLIP(flip_type);
+				} else if(mapped_coordinate1.y == mapped_coordinate2.y) {
+					UPDATE_ROTATION(MappedInfoTrue);
+
+					MappedInfo flip_type = get_flipped_info(pos1.y, pos2.y, mapped_coordinate1.x,
+					                                        mapped_coordinate2.x);
+					UPDATE_FLIP(flip_type);
+				} else {
+					// this combination doesn't help
+					ABORT_WITH_MESSAGE("implementation error: unhelpfull combination");
+				}
+			} else if(pos1.y == pos2.y) {
+
+				if(mapped_coordinate1.x == mapped_coordinate2.x) {
+					UPDATE_ROTATION(MappedInfoTrue);
+
+					MappedInfo flip_type = get_flipped_info(pos1.x, pos2.x, mapped_coordinate1.y,
+					                                        mapped_coordinate2.y);
+					UPDATE_FLIP(flip_type);
+				} else if(mapped_coordinate1.y == mapped_coordinate2.y) {
+					UPDATE_ROTATION(MappedInfoFalse);
+
+					MappedInfo flip_type = get_flipped_info(pos1.x, pos2.x, mapped_coordinate1.x,
+					                                        mapped_coordinate2.x);
+					UPDATE_FLIP(flip_type);
+				} else {
+					// this combination doesn't help
+					ABORT_WITH_MESSAGE("implementation error: unhelpfull combination");
+				}
+			} else {
+				// this combination doesn't help
+			}
+		}
+	}
+
+	if(info_flip == MappedInfoUnknown) {
+		ABORT_WITH_MESSAGE("implementation error");
+	}
+
+	if(info_rotated == MappedInfoUnknown) {
+		ABORT_WITH_MESSAGE("implementation error");
+	}
+
+	// TODO: is the distance between nodes just 1, in the explaination it says it is the same? but
+	// its always one or always 2 between all nodes is a difference?   the explanation doesn#t state
+	// that and is written badly :( in the example it is 1,
+	const size_t distance = 1;
+
+	// determine which real world position the left edge has
+
+	// juts use the first one, we do arithmetic, no graph algorithm for this
+	const size_t light_idx = 0;
+
+	LightInfo2* info = TMAP_GET_MUT(LightMap2Impl, map, light_positions[light_idx]);
+
+	if(info == NULL) {
+		ABORT_WITH_MESSAGE("invalid get of edge");
+	}
+
+	if(info->array_idx == INITIAL_ARRAY_IDX) {
+		ABORT_WITH_MESSAGE("implementation error");
+	}
+
+	const Coordinate distance_pos =
+	    (Coordinate){.x = info->array_idx % array_size, .y = info->array_idx / array_size};
+
+#define CHECKED_SUB(res, a, b) \
+	if((b) > (a)) { \
+		ABORT_WITH_MESSAGE("implementation error"); \
+	} \
+	res = (a) - (b)
+
+	CHECKED_SUB(const size_t edge_x, positions[light_idx].coordinates->x,
+	            (distance_pos.x * distance));
+
+	CHECKED_SUB(const size_t edge_y, positions[light_idx].coordinates->y,
+	            (distance_pos.y * distance));
+
+	const Coordinate edge_pos = {.x = edge_x, .y = edge_y};
+
+	// get the offset for the final position
+
+	LightInfo2* final_info = TMAP_GET_MUT(LightMap2Impl, map, id_for_coordinates);
+
+	if(final_info == NULL) {
+		ABORT_WITH_MESSAGE("invalid get of edge");
+	}
+
+	if(final_info->array_idx == INITIAL_ARRAY_IDX) {
+		ABORT_WITH_MESSAGE("implementation error");
+	}
+
+	const Coordinate final_pos_array = (Coordinate){.x = final_info->array_idx % array_size,
+	                                                .y = final_info->array_idx / array_size};
+
+	fprintf(stderr, "flip: %d rotated: %d\n", info_flip, info_rotated);
+
+	size_t final_x = 0;
+	size_t final_y = 0;
+	if(info_flip == MappedInfoTrue) {
+
+		const Coordinate flipped_edge_pos = {.x = edge_pos.x + ((array_size - 1) * distance),
+		                                     .y = edge_pos.y + ((array_size - 1) * distance)};
+
+		if(info_rotated == MappedInfoTrue) {
+
+		} else {
+
+			fprintf(stderr, "edge: %zu %zu  final: %zu %zu flipped: %zu %zu\n", edge_pos.x,
+			        edge_pos.y, final_pos_array.x, final_pos_array.y, flipped_edge_pos.x,
+			        flipped_edge_pos.y);
+
+			CHECKED_SUB(final_x, flipped_edge_pos.x, (final_pos_array.x * distance));
+
+			final_y = edge_pos.y + (final_pos_array.y * distance);
+		}
+
+	} else {
+		final_x = edge_pos.x + (final_pos_array.x * distance);
+
+		final_y = edge_pos.y + (final_pos_array.y * distance);
+
+		if(info_rotated == MappedInfoTrue) {
+			const size_t temp = final_x;
+			final_x = final_y;
+			final_y = temp;
+		}
+	}
+
+	const Coordinate final_pos = {.x = final_x, .y = final_y};
+
+	return final_pos;
 }
 
 static DayResult solve_part2(const tstr* input, const bool is_example) {
@@ -339,8 +788,8 @@ static DayResult solve_part2(const tstr* input, const bool is_example) {
 	IdPositions positions = {};
 	Light id_for_coordinates = {};
 	if(is_example) {
-		// In the above example, if you were to instead place the light with ID 1 at 11,20, place
-		// the light with ID 2 at 10,22, and place the light with ID 3 at 12,20
+		// In the above example, if you were to instead place the light with ID 1 at 11,20,
+		// place the light with ID 2 at 10,22, and place the light with ID 3 at 12,20
 		positions = (IdPositions){.coordinates = {(Coordinate){.x = 11, .y = 20},
 		                                          (Coordinate){
 		                                              .x = 10,
@@ -432,37 +881,22 @@ static DayResult solve_part2(const tstr* input, const bool is_example) {
 		}
 	}
 
-	determine_coordinates(&map, &positions);
+	Coordinate position = determine_coordinates(&map, &positions, id_for_coordinates);
 
-	TMAP_TYPENAME_ITER(LightMap2Impl)
-	iter = TMAP_ITER_INIT(LightMap2Impl, &map);
-
-	TMAP_TYPENAME_ENTRY(LightMap2Impl) value;
-
-	while(TMAP_ITER_NEXT(LightMap2Impl, &iter, &value)) {
-
-		if(value.value.position.x == INITIAL_COORDINATE_POS ||
-		   value.value.position.y == INITIAL_COORDINATE_POS) {
-			ABORT_WITH_MESSAGE("missing position for node");
-		}
-
-		if(value.key.value == id_for_coordinates.value) {
-
-			tstr str = tstr_from("");
-
-			TStrResult res = tstr_fmt(&str, SIZE_T_FMT "," SIZE_T_FMT, value.value.position.x,
-			                          value.value.position.y);
-
-			if(res != TStrResultOk) {
-				ABORT_WITH_MESSAGE("octal string from number error");
-			}
-
-			DayResult result = DAY_RESULT_STRING(str);
-			return result;
-		}
+	if(position.x == INITIAL_COORDINATE_POS || position.y == INITIAL_COORDINATE_POS) {
+		ABORT_WITH_MESSAGE("missing position for node");
 	}
 
-	ABORT_WITH_MESSAGE("expted node not found");
+	tstr str = tstr_from("");
+
+	TStrResult res = tstr_fmt(&str, SIZE_T_FMT "," SIZE_T_FMT, position.x, position.y);
+
+	if(res != TStrResultOk) {
+		ABORT_WITH_MESSAGE("octal string from number error");
+	}
+
+	DayResult result = DAY_RESULT_STRING(str);
+	return result;
 
 	//
 }
