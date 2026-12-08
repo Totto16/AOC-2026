@@ -798,18 +798,104 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		}
 	}
 
-	if(info_flip == MappedInfoUnknown) {
-		ABORT_WITH_MESSAGE("implementation error");
-	}
-
-	if(info_rotated == MappedInfoUnknown) {
-		ABORT_WITH_MESSAGE("implementation error");
-	}
-
 	// TODO: is the distance between nodes just 1, in the explaination it says it is the same?
 	// but its always one or always 2 between all nodes is a difference?   the explanation
 	// doesn#t state that and is written badly :( in the example it is 1,
 	const size_t distance = 1;
+
+	if(info_flip == MappedInfoUnknown || info_rotated == MappedInfoUnknown) {
+
+		if(info_flip == MappedInfoUnknown && info_rotated == MappedInfoUnknown) {
+			// we are in the real code, that has some positions, that are not on the same x y, we
+			// have to do some math
+
+			// just choose 0 and 1 arbitrary
+
+			const size_t i = 0;
+			const size_t j = 1;
+
+			const Coordinate pos1 = positions->coordinates[i];
+			const Coordinate pos2 = positions->coordinates[j];
+
+			const Coordinate mapped_coordinate1 = mapped_coordinate[i];
+			const Coordinate mapped_coordinate2 = mapped_coordinate[j];
+
+			LightInfo2* info1 = TMAP_GET_MUT(LightMap2Impl, map, light_positions[i]);
+
+			if(info1 == NULL) {
+				ABORT_WITH_MESSAGE("invalid get of edge");
+			}
+
+			LightInfo2* info2 = TMAP_GET_MUT(LightMap2Impl, map, light_positions[j]);
+
+			if(info2 == NULL) {
+				ABORT_WITH_MESSAGE("invalid get of edge");
+			}
+
+			int64_t diff_x = ((int64_t)pos1.x - (int64_t)pos2.x) / (int64_t)distance;
+			int64_t diff_y = ((int64_t)pos1.y - (int64_t)pos2.y) / (int64_t)distance;
+
+			int64_t m_diff_x = (int64_t)mapped_coordinate1.x - (int64_t)mapped_coordinate2.x;
+			int64_t m_diff_y = (int64_t)mapped_coordinate1.y - (int64_t)mapped_coordinate2.y;
+
+			fprintf(stderr, "DIFF: %ld %ld <> %ld %ld\n", diff_x, diff_y, m_diff_x, m_diff_y);
+
+			if(diff_x == m_diff_x) {
+				info_rotated = MappedInfoFalse;
+
+				if(diff_y < 0) {
+					if(m_diff_y < 0) {
+						info_flip = MappedInfoFalse;
+					} else if(m_diff_y == 0) {
+						ABORT_WITH_MESSAGE("implementation error");
+					} else {
+						info_flip = MappedInfoTrue;
+					}
+				} else if(diff_y == 0) {
+					ABORT_WITH_MESSAGE("implementation error");
+				} else {
+					if(m_diff_y < 0) {
+						info_flip = MappedInfoTrue;
+					} else if(m_diff_y == 0) {
+						ABORT_WITH_MESSAGE("implementation error");
+					} else {
+						info_flip = MappedInfoFalse;
+					}
+				}
+
+			} else if(diff_y == m_diff_x) {
+				info_rotated = MappedInfoTrue;
+
+				if(diff_x < 0) {
+					if(m_diff_y < 0) {
+						info_flip = MappedInfoFalse;
+					} else if(m_diff_y == 0) {
+						ABORT_WITH_MESSAGE("implementation error");
+					} else {
+						info_flip = MappedInfoTrue;
+					}
+				} else if(diff_x == 0) {
+					ABORT_WITH_MESSAGE("implementation error");
+				} else {
+					if(m_diff_y < 0) {
+						info_flip = MappedInfoTrue;
+					} else if(m_diff_y == 0) {
+						ABORT_WITH_MESSAGE("implementation error");
+					} else {
+						info_flip = MappedInfoFalse;
+					}
+				}
+
+			} else {
+				ABORT_WITH_MESSAGE("implementation error");
+			}
+
+		} else {
+			ABORT_WITH_MESSAGE("implementation error");
+		}
+	}
+
+	fprintf(stderr, "flipped: %d rotated: %d\n", info_rotated, info_flip);
 
 	// determine which real world position the left edge has
 
@@ -834,6 +920,9 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		ABORT_WITH_MESSAGE("implementation error"); \
 	} \
 	res = (a) - (b)
+
+	fprintf(stderr, "distance_pos: %zu %zu pos: %zu %zu\n", distance_pos.x, distance_pos.y,
+	        positions[light_idx].coordinates->x, positions[light_idx].coordinates->y);
 
 	CHECKED_SUB(const size_t edge_x, positions[light_idx].coordinates->x,
 	            (distance_pos.x * distance));
