@@ -82,6 +82,8 @@ typedef struct {
 
 bool day_result_eq(const DayResult* result1, const DayResult* result2);
 
+void free_day_result(DayResult* result);
+
 bool run_day(const DayStruct* day, size_t day_num, CliOptions options);
 
 #define DAYS_IN_AOC 25

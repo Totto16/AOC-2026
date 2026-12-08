@@ -98,6 +98,9 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, C
 	DayResult expected_result =
 	    part == DayPart1 ? day->results.example.first : day->results.example.second;
 
+	// NOTE: this is not freed, as it is statically allocated (a tstr_Static probably, and it is
+	// also needed later, as we could run the same example multiple times with different inputs)
+
 	tstr abs_file_path = get_abs_file_path(day_num, example_file);
 
 	if(tstr_is_null(&abs_file_path)) {
@@ -161,6 +164,8 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, C
 		    " but got " COLOR_RED DAY_RESULT_FMT COLOR_YELLOW "\n" COLOR_RESET,
 		    day_num, part_to_human_readable(part), USE_CUSTOM_FORMATTER(DayResult, expected_result),
 		    USE_CUSTOM_FORMATTER(DayResult, result));
+
+		free_day_result(&result);
 		return false;
 	}
 
@@ -173,6 +178,8 @@ static bool run_example_impl(const DayStruct* const day, const size_t day_num, C
 		                ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
 		    day_num, part_to_human_readable(part), USE_CUSTOM_FORMATTER(DayResult, result));
 	}
+
+	free_day_result(&result);
 
 	return true;
 }
@@ -251,9 +258,13 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, CliO
 			    day_num, part_to_human_readable(part),
 			    USE_CUSTOM_FORMATTER(DayResult, expected_result.result),
 			    USE_CUSTOM_FORMATTER(DayResult, result));
+
+			free_day_result(&result);
 			return false;
 		}
 	} else {
+		free_day_result(&result);
+
 		if(options.strict) {
 			tcolored_cio_fprintf(stderr,
 			                     COLOR_RED
@@ -280,6 +291,8 @@ static bool run_part_impl(const DayStruct* const day, const size_t day_num, CliO
 	               ": " COLOR_GREEN DAY_RESULT_FMT COLOR_FMT TSTR_FMT "\n" COLOR_RESET,
 	    day_num, part_to_human_readable(part), USE_CUSTOM_FORMATTER(DayResult, result), final_color,
 	    TSTR_STATIC_FMT_ARGS(color_str));
+
+	free_day_result(&result);
 
 	return true;
 }
@@ -563,6 +576,7 @@ static OptionalExamples get_optional_examples(const size_t day_num) {
 
 static void free_example(Example* example) {
 	tstr_free(&(example->value));
+	free_day_result(&(example->expected));
 }
 
 static void free_examples_array(ExampleArray* array) {
@@ -691,6 +705,8 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 			    day_num, part_to_human_readable(part), i,
 			    USE_CUSTOM_FORMATTER(DayResult, example->expected),
 			    USE_CUSTOM_FORMATTER(DayResult, result));
+
+			free_day_result(&result);
 			return false;
 		}
 
@@ -703,6 +719,8 @@ static bool run_examples_impl(const DayStruct* const day, const size_t day_num, 
 			                ": " COLOR_GREEN DAY_RESULT_FMT "\n" COLOR_RESET,
 			    i, day_num, part_to_human_readable(part), USE_CUSTOM_FORMATTER(DayResult, result));
 		}
+
+		free_day_result(&result);
 	}
 
 	return true;
@@ -792,6 +810,24 @@ bool day_result_eq(const DayResult* result1, const DayResult* result2) {
 		}
 		default: {
 			return false;
+		}
+	}
+}
+
+void free_day_result(DayResult* result) {
+	switch(result->type) {
+		case DayResultTypeNumber: {
+			// noop
+			break;
+		}
+		case DayResultTypeString: {
+			tstr* string = &(result->data.string);
+
+			tstr_free(string);
+			break;
+		}
+		default: {
+			break;
 		}
 	}
 }
