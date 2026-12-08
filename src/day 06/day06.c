@@ -924,11 +924,18 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 	fprintf(stderr, "distance_pos: %zu %zu pos: %zu %zu\n", distance_pos.x, distance_pos.y,
 	        positions[light_idx].coordinates->x, positions[light_idx].coordinates->y);
 
-	CHECKED_SUB(const size_t edge_x, positions[light_idx].coordinates->x,
-	            (distance_pos.x * distance));
+	size_t edge_x = 0;
+	size_t edge_y = 0;
 
-	CHECKED_SUB(const size_t edge_y, positions[light_idx].coordinates->y,
-	            (distance_pos.y * distance));
+	if(info_rotated == MappedInfoTrue) {
+		CHECKED_SUB(edge_x, positions[light_idx].coordinates->x, (distance_pos.y * distance));
+
+		CHECKED_SUB(edge_y, positions[light_idx].coordinates->y, (distance_pos.x * distance));
+	} else {
+		CHECKED_SUB(edge_x, positions[light_idx].coordinates->x, (distance_pos.x * distance));
+
+		CHECKED_SUB(edge_y, positions[light_idx].coordinates->y, (distance_pos.y * distance));
+	}
 
 	const Coordinate edge_pos = {.x = edge_x, .y = edge_y};
 
