@@ -850,7 +850,15 @@ IMPLEMENT_COLOR_CUSTOM_FORMATTER(DayResult, day_result) {
 		case DayResultTypeString: {
 			const tstr* string = &(day_result->data.string);
 
-			return tstr_dup(string);
+			tstr result = tstr_from("");
+
+			TStrResult res = tstr_fmt(&result, "'" TSTR_FMT "'", TSTR_FMT_ARGS(*string));
+
+			if(res != TStrResultOk) {
+				return tstr_null();
+			}
+
+			return result;
 		}
 		default: {
 			return tstr_null();
