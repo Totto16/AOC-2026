@@ -136,12 +136,12 @@ static void number_update_value(Number* num) {
 			break;
 		}
 		case ButtonTypeMultiply: {
-			fprintf(stream, "multiply %zu ", button->data.number);
+			fprintf(stream, "multiply " UINT64_T_FMT " ", button->data.number);
 
 			break;
 		}
 		case ButtonTypeDivide: {
-			fprintf(stream, "divide %zu ", button->data.number);
+			fprintf(stream, "divide " UINT64_T_FMT " ", button->data.number);
 
 			break;
 		}
