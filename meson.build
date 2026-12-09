@@ -37,6 +37,11 @@ deps += dependency(
     version: ['>=1.0.0', '<2'],
 )
 
+deps += dependency(
+    'tset.h',
+    allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
+)
 
 deps += dependency(
     'tcolored_cio',

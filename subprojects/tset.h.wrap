@@ -1,0 +1,8 @@
+[wrap-git]
+directory = tset.h
+url = https://github.com/Totto16/tset.h.git
+revision = 030f6d774bbff99d834078c7e2a2e780d4e5a352
+depth = 1
+
+[provide]
+dependency_names = tset.h

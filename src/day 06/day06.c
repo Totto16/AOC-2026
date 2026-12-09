@@ -1,6 +1,7 @@
 #include "helpers/base.h"
 
 #include <tmap.h>
+#include <tset.h>
 #include <tvec.h>
 
 #include <math.h>
@@ -13,17 +14,21 @@ typedef struct {
 
 #define INITIAL_LIGHT ((Light){.value = INITIAL_LIGHT_VALUE})
 
-typedef struct {
-	bool _unused;
-} Monostate;
-
 /* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
-TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Light, light, Monostate, LightSetImpl)
+TSET_DEFINE_AND_IMPLEMENT_SET_TYPE(Light, light, LightSetImpl)
 /* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
 
-typedef TMAP_TYPENAME_MAP(LightSetImpl) LightSet;
+TSET_HASH_FUNC_SIG(Light, light) {
+	return TSET_HASH_SCALAR(val.value);
+}
+
+TSET_EQ_FUNC_SIG(Light, light) {
+	return val1.value == val2.value;
+}
+
+typedef TSET_TYPENAME_SET(LightSetImpl) LightSet;
 
 typedef uint64_t Distance;
 
@@ -67,7 +72,7 @@ typedef TMAP_TYPENAME_MAP(LightMap2Impl) LightMap2;
 static void insert_light_into_array(LightMap* map, Light light1, Light light2) {
 
 	LightInfo new_info = {
-	    .edges = TMAP_EMPTY(LightSetImpl),
+	    .edges = TSET_EMPTY(LightSetImpl),
 	    .distance = INITIAL_DISTANCE,
 	};
 
@@ -83,11 +88,11 @@ static void insert_light_into_array(LightMap* map, Light light1, Light light2) {
 
 	LightInfo* entry = TMAP_GET_MUT(LightMapImpl, map, light1);
 
-	insert_result = TMAP_INSERT(LightSetImpl, &(entry->edges), light2, (Monostate){}, false);
+	TsetInsertResult insert_result2 = TSET_INSERT(LightSetImpl, &(entry->edges), light2, false);
 
-	if(insert_result == TmapInsertResultOk) {
+	if(insert_result2 == TsetInsertResultOk) {
 		// noop
-	} else if(insert_result == TmapInsertResultWouldOverwrite) {
+	} else if(insert_result2 == TsetInsertResultWouldOverwrite) {
 		// noop
 	} else {
 		ABORT_WITH_MESSAGE("invalid insert");
@@ -103,7 +108,7 @@ static void add_light_pair(LightMap* map, Light light1, Light light2) {
 static void insert_light_into_array2(LightMap2* map, Light light1, Light light2) {
 
 	LightInfo2 new_info = {
-	    .edges = TMAP_EMPTY(LightSetImpl),
+	    .edges = TSET_EMPTY(LightSetImpl),
 	    .array_idx = INITIAL_ARRAY_IDX,
 	};
 
@@ -119,11 +124,11 @@ static void insert_light_into_array2(LightMap2* map, Light light1, Light light2)
 
 	LightInfo2* entry = TMAP_GET_MUT(LightMap2Impl, map, light1);
 
-	insert_result = TMAP_INSERT(LightSetImpl, &(entry->edges), light2, (Monostate){}, false);
+	TsetInsertResult insert_result2 = TSET_INSERT(LightSetImpl, &(entry->edges), light2, false);
 
-	if(insert_result == TmapInsertResultOk) {
+	if(insert_result2 == TsetInsertResultOk) {
 		// noop
-	} else if(insert_result == TmapInsertResultWouldOverwrite) {
+	} else if(insert_result2 == TsetInsertResultWouldOverwrite) {
 		// noop
 	} else {
 		ABORT_WITH_MESSAGE("invalid insert");
@@ -146,14 +151,14 @@ static void recursive_distance_determination_impl(LightMap* map, const LightInfo
 
 	const Distance new_distance = previous_distance + 1;
 
-	TMAP_TYPENAME_ITER(LightSetImpl)
-	iter = TMAP_ITER_INIT(LightSetImpl, &(parent->edges));
+	TSET_TYPENAME_ITER(LightSetImpl)
+	iter = TSET_ITER_INIT(LightSetImpl, &(parent->edges));
 
-	TMAP_TYPENAME_ENTRY(LightSetImpl) value;
+	TSET_TYPENAME_ENTRY(LightSetImpl) value;
 
-	while(TMAP_ITER_NEXT(LightSetImpl, &iter, &value)) {
+	while(TSET_ITER_NEXT(LightSetImpl, &iter, &value)) {
 
-		LightInfo* info = TMAP_GET_MUT(LightMapImpl, map, value.key);
+		LightInfo* info = TMAP_GET_MUT(LightMapImpl, map, value.value);
 
 		if(info == NULL) {
 			ABORT_WITH_MESSAGE("invalid get of edge");
@@ -181,9 +186,17 @@ typedef TVEC_TYPENAME(Node) NodesArray;
 
 /* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
-TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Node, node, Monostate, NodeSetImpl)
+TSET_DEFINE_AND_IMPLEMENT_SET_TYPE(Node, node, NodeSetImpl)
 /* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
+
+TSET_HASH_FUNC_SIG(Node, node) {
+	return TSET_HASH_SCALAR(val.light.value);
+}
+
+TSET_EQ_FUNC_SIG(Node, node) {
+	return val1.light.value == val2.light.value;
+}
 
 /* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
@@ -201,14 +214,14 @@ TMAP_EQ_FUNC_SIG(Node, node) {
 	return key1.light.value == key2.light.value;
 }
 
-typedef TMAP_TYPENAME_MAP(NodeSetImpl) NodeSet;
+typedef TSET_TYPENAME_SET(NodeSetImpl) NodeSet;
 
 static void free_node_map(NodeMap* came_from) {
 	TMAP_FREE(NodeMapImplD6, came_from);
 }
 
 static void free_node_set(NodeSet* visited) {
-	TMAP_FREE(NodeSetImpl, visited);
+	TSET_FREE(NodeSetImpl, visited);
 }
 
 static void free_nodes_array(NodesArray* queue) {
@@ -236,13 +249,12 @@ static LightInfo2* find_adjacent_corner(LightMap2* map, Light* lights_array, Nod
 		}
 	}
 
-	NodeSet visited = TMAP_EMPTY(NodeSetImpl);
+	NodeSet visited = TSET_EMPTY(NodeSetImpl);
 
 	{
-		TmapInsertResult insert_result =
-		    TMAP_INSERT(NodeSetImpl, &visited, parent, (Monostate){}, false);
+		TsetInsertResult insert_result = TSET_INSERT(NodeSetImpl, &visited, parent, false);
 
-		if(insert_result != TmapInsertResultOk) {
+		if(insert_result != TsetInsertResultOk) {
 			ABORT_WITH_MESSAGE("invalid insert");
 		}
 	}
@@ -261,7 +273,7 @@ static LightInfo2* find_adjacent_corner(LightMap2* map, Light* lights_array, Nod
 		const Node current = TVEC_AT(Node, queue, head);
 		++head;
 
-		const size_t size = TMAP_SIZE(LightSetImpl, &(current.info->edges));
+		const size_t size = TSET_SIZE(LightSetImpl, &(current.info->edges));
 
 		if(size == 2 && current.light.value != parent.light.value) {
 			size_t i = 0;
@@ -297,36 +309,36 @@ static LightInfo2* find_adjacent_corner(LightMap2* map, Light* lights_array, Nod
 			return current.info;
 		}
 
-		TMAP_TYPENAME_ITER(LightSetImpl)
-		iter = TMAP_ITER_INIT(LightSetImpl, &(current.info->edges));
+		TSET_TYPENAME_ITER(LightSetImpl)
+		iter = TSET_ITER_INIT(LightSetImpl, &(current.info->edges));
 
-		TMAP_TYPENAME_ENTRY(LightSetImpl) value;
+		TSET_TYPENAME_ENTRY(LightSetImpl) value;
 
-		while(TMAP_ITER_NEXT(LightSetImpl, &iter, &value)) {
+		while(TSET_ITER_NEXT(LightSetImpl, &iter, &value)) {
 
-			LightInfo2* child_info = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+			LightInfo2* child_info = TMAP_GET_MUT(LightMap2Impl, map, value.value);
 
 			if(child_info == NULL) {
 				ABORT_WITH_MESSAGE("invalid get of edge");
 			}
-			const Node child = {.info = child_info, .light = value.key};
+			const Node child = {.info = child_info, .light = value.value};
 
-			const Monostate* visited_entry = TMAP_GET(NodeSetImpl, &visited, child);
+			const bool was_visited = TSET_HAS(NodeSetImpl, &visited, child);
 
-			if(visited_entry != NULL) {
+			if(was_visited) {
 				continue;
 			}
 
-			TmapInsertResult insert_result =
-			    TMAP_INSERT(NodeSetImpl, &visited, child, (Monostate){}, false);
+			TsetInsertResult insert_result = TSET_INSERT(NodeSetImpl, &visited, child, false);
 
-			if(insert_result != TmapInsertResultOk) {
+			if(insert_result != TsetInsertResultOk) {
 				ABORT_WITH_MESSAGE("invalid insert");
 			}
 
-			insert_result = TMAP_INSERT(NodeMapImplD6, &came_from, child, current, false);
+			TmapInsertResult insert_result2 =
+			    TMAP_INSERT(NodeMapImplD6, &came_from, child, current, false);
 
-			if(insert_result != TmapInsertResultOk) {
+			if(insert_result2 != TmapInsertResultOk) {
 				ABORT_WITH_MESSAGE("invalid insert");
 			}
 
@@ -356,7 +368,7 @@ static void determine_distance(LightMap* map) {
 
 		while(TMAP_ITER_NEXT(LightMapImpl, &iter, &value)) {
 
-			const size_t size = TMAP_SIZE(LightSetImpl, &(value.value.edges));
+			const size_t size = TSET_SIZE(LightSetImpl, &(value.value.edges));
 
 			if(size == 2) {
 				// start with all corners
@@ -381,7 +393,7 @@ typedef struct {
 
 static void free_light_set(LightSet* set) {
 
-	TMAP_FREE(LightSetImpl, set);
+	TSET_FREE(LightSetImpl, set);
 }
 
 static void free_light_info(LightInfo* info) {
@@ -528,14 +540,14 @@ static bool helper_is_correct_edge(LightMap2* map, const TempEdge* edge) {
 
 	size_t unknown_edges = 0;
 
-	TMAP_TYPENAME_ITER(LightSetImpl)
-	iter = TMAP_ITER_INIT(LightSetImpl, &(info->edges));
+	TSET_TYPENAME_ITER(LightSetImpl)
+	iter = TSET_ITER_INIT(LightSetImpl, &(info->edges));
 
-	TMAP_TYPENAME_ENTRY(LightSetImpl) value;
+	TSET_TYPENAME_ENTRY(LightSetImpl) value;
 
-	while(TMAP_ITER_NEXT(LightSetImpl, &iter, &value)) {
+	while(TSET_ITER_NEXT(LightSetImpl, &iter, &value)) {
 
-		LightInfo2* edge_info = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+		LightInfo2* edge_info = TMAP_GET_MUT(LightMap2Impl, map, value.value);
 
 		if(edge_info == NULL) {
 			ABORT_WITH_MESSAGE("invalid get of edge");
@@ -796,7 +808,7 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 
 		while(TMAP_ITER_NEXT(LightMap2Impl, &iter, &value)) {
 
-			const size_t size = TMAP_SIZE(LightSetImpl, &(value.value.edges));
+			const size_t size = TSET_SIZE(LightSetImpl, &(value.value.edges));
 
 			if(size == 2) {
 				// got an corner
@@ -833,14 +845,14 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 			TempEdge edges[2] = {};
 			size_t edges_count = 0;
 
-			TMAP_TYPENAME_ITER(LightSetImpl)
-			iter = TMAP_ITER_INIT(LightSetImpl, &(old_info->edges));
+			TSET_TYPENAME_ITER(LightSetImpl)
+			iter = TSET_ITER_INIT(LightSetImpl, &(old_info->edges));
 
-			TMAP_TYPENAME_ENTRY(LightSetImpl) value;
+			TSET_TYPENAME_ENTRY(LightSetImpl) value;
 
-			while(TMAP_ITER_NEXT(LightSetImpl, &iter, &value)) {
+			while(TSET_ITER_NEXT(LightSetImpl, &iter, &value)) {
 
-				LightInfo2* edge_info = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+				LightInfo2* edge_info = TMAP_GET_MUT(LightMap2Impl, map, value.value);
 
 				if(edge_info == NULL) {
 					ABORT_WITH_MESSAGE("invalid get of edge");
@@ -855,7 +867,7 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 					ABORT_WITH_MESSAGE("no more than 2 edges should be unset per array index");
 				}
 
-				edges[edges_count] = (TempEdge){.info = edge_info, .light = value.key};
+				edges[edges_count] = (TempEdge){.info = edge_info, .light = value.value};
 				edges_count++;
 			}
 

@@ -1,6 +1,7 @@
 #include "helpers/base.h"
 
 #include <tmap.h>
+#include <tset.h>
 #include <tvec.h>
 
 typedef enum : uint8_t {
@@ -37,29 +38,24 @@ TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(Button)
 
 typedef TVEC_TYPENAME(Button) ButtonArray;
 
-// TODO: we need a set, a hashmap is sort of one but with some storage overhead xD
 typedef struct {
 	uint64_t number;
 } NumberType;
 
-typedef struct {
-	bool _unused;
-} Monostate;
-
 /* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
-TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(NumberType, number_type, Monostate, NumberMapImpl)
+TSET_DEFINE_AND_IMPLEMENT_SET_TYPE(NumberType, number_type, NumberSetImpl)
 /* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
-TMAP_HASH_FUNC_SIG(NumberType, number_type) {
-	return TMAP_HASH_SCALAR(key.number);
+TSET_HASH_FUNC_SIG(NumberType, number_type) {
+	return TSET_HASH_SCALAR(val.number);
 }
 
-TMAP_EQ_FUNC_SIG(NumberType, number_type) {
-	return key1.number == key2.number;
+TSET_EQ_FUNC_SIG(NumberType, number_type) {
+	return val1.number == val2.number;
 }
 
-typedef TMAP_TYPENAME_MAP(NumberMapImpl) NumberMap;
+typedef TSET_TYPENAME_SET(NumberSetImpl) NumberSet;
 
 typedef struct {
 	uint64_t value;
@@ -414,22 +410,22 @@ static bool parse_button_from_str_view(tstr_view view, Button* out) {
 	return true;
 }
 
-static bool add_number(NumberMap* set, const Number* num) {
+static bool add_number(NumberSet* set, const Number* num) {
 
 	NumberType value = {.number = num->value};
 
-	TmapInsertResult insert_result = TMAP_INSERT(NumberMapImpl, set, value, (Monostate){}, false);
+	TsetInsertResult insert_result = TSET_INSERT(NumberSetImpl, set, value, false);
 
-	if(insert_result == TmapInsertResultOk) {
+	if(insert_result == TsetInsertResultOk) {
 		return true;
-	} else if(insert_result == TmapInsertResultWouldOverwrite) {
+	} else if(insert_result == TsetInsertResultWouldOverwrite) {
 		return false;
 	} else {
 		ABORT_WITH_MESSAGE("invalid insert");
 	}
 }
 
-static void recursive_button_check_impl(const ButtonArray* const buttons, NumberMap* set,
+static void recursive_button_check_impl(const ButtonArray* const buttons, NumberSet* set,
                                         const Number* start, size_t depth) {
 
 	const size_t buttons_length = TVEC_LENGTH(Button, *buttons);
@@ -468,7 +464,7 @@ static void recursive_button_check_impl(const ButtonArray* const buttons, Number
 }
 
 static void check_all_possible_combinations_part2(const ButtonArray* const buttons,
-                                                  NumberMap* set) {
+                                                  NumberSet* set) {
 
 	Number start = number_from_tstr(tstr_from("0"));
 
@@ -478,7 +474,7 @@ static void check_all_possible_combinations_part2(const ButtonArray* const butto
 }
 
 static void check_all_possible_combinations_part1(const ButtonArray* const buttons,
-                                                  NumberMap* set) {
+                                                  NumberSet* set) {
 
 	// there are two possibilities, recursive or iterative
 	// i want to do both, but first for 3 it's easier to to the iterative, for bigger numbers it's
@@ -536,8 +532,8 @@ static void check_all_possible_combinations_part1(const ButtonArray* const butto
 	free_number(&start);
 }
 
-static void free_set(NumberMap* set) {
-	TMAP_FREE(NumberMapImpl, set);
+static void free_set(NumberSet* set) {
+	TSET_FREE(NumberSetImpl, set);
 }
 
 static void free_buttons(ButtonArray* array) {
@@ -593,7 +589,7 @@ static DayResult solve_day05(const tstr* input, const bool is_example, const Day
 		}
 	}
 
-	NumberMap set = TMAP_EMPTY(NumberMapImpl);
+	NumberSet set = TSET_EMPTY(NumberSetImpl);
 
 	if(part == DayPart1) {
 		check_all_possible_combinations_part1(&buttons, &set);
@@ -605,13 +601,13 @@ static DayResult solve_day05(const tstr* input, const bool is_example, const Day
 
 	uint64_t sum = 0;
 
-	TMAP_TYPENAME_ITER(NumberMapImpl)
-	iter = TMAP_ITER_INIT(NumberMapImpl, &set);
+	TSET_TYPENAME_ITER(NumberSetImpl)
+	iter = TSET_ITER_INIT(NumberSetImpl, &set);
 
-	TMAP_TYPENAME_ENTRY(NumberMapImpl) value;
+	TSET_TYPENAME_ENTRY(NumberSetImpl) value;
 
-	while(TMAP_ITER_NEXT(NumberMapImpl, &iter, &value)) {
-		sum = sum + value.key.number;
+	while(TSET_ITER_NEXT(NumberSetImpl, &iter, &value)) {
+		sum = sum + value.value.number;
 	}
 
 	free_set(&set);
