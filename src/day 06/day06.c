@@ -29,8 +29,6 @@ typedef uint64_t Distance;
 
 #define INITIAL_DISTANCE (uint64_t)(UINT64_MAX)
 
-// NOTE: I said edge in two different contexts, edge of the grid, and edge of the tree / graph, it's
-// confusing,m sorry to whoever is reading this
 typedef struct {
 	LightSet edges;
 	Distance distance;
@@ -217,8 +215,8 @@ static void free_nodes_array(NodesArray* queue) {
 	TVEC_FREE(Node, queue);
 }
 
-static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node parent,
-                                      const size_t array_size) {
+static LightInfo2* find_adjacent_corner(LightMap2* map, Light* lights_array, Node parent,
+                                        const size_t array_size) {
 
 	// this is a BFS (breath first search)
 
@@ -268,7 +266,7 @@ static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node 
 		if(size == 2 && current.light.value != parent.light.value) {
 			size_t i = 0;
 
-			// we found the edge, set the info and array positions
+			// we found the corner, set the info and array positions
 			lights_array[i] = current.light;
 			current.info->array_idx = i;
 			++i;
@@ -347,7 +345,7 @@ static LightInfo2* find_adjacent_edge(LightMap2* map, Light* lights_array, Node 
 
 static void determine_distance(LightMap* map) {
 
-	size_t edge_count = 0;
+	size_t corner_count = 0;
 
 	{
 
@@ -361,17 +359,17 @@ static void determine_distance(LightMap* map) {
 			const size_t size = TMAP_SIZE(LightSetImpl, &(value.value.edges));
 
 			if(size == 2) {
-				// start with all edges
-				LightInfo* edge = TMAP_GET_MUT(LightMapImpl, map, value.key);
-				edge->distance = 0;
-				recursive_distance_determination_impl(map, edge, 0);
-				++edge_count;
+				// start with all corners
+				LightInfo* corner = TMAP_GET_MUT(LightMapImpl, map, value.key);
+				corner->distance = 0;
+				recursive_distance_determination_impl(map, corner, 0);
+				++corner_count;
 			}
 		}
 	}
 
-	if(edge_count != 4) {
-		ABORT_WITH_MESSAGE("couldn't find all edges");
+	if(corner_count != 4) {
+		ABORT_WITH_MESSAGE("couldn't find all corners");
 	}
 }
 
@@ -760,8 +758,8 @@ static Coordinate transform_array_idx(const size_t array_idx, const size_t array
 static Coordinate determine_coordinates(LightMap2* map, const IdPositions* positions,
                                         Light id_for_coordinates) {
 
-	// we can align the grid semi-correctly without any known positions just based on edges, we
-	// search the fastest path from one edge to the next and then we rotate the grid if the
+	// we can align the grid semi-correctly without any known positions just based on corners, we
+	// search the fastest path from one corner to the next and then we rotate the grid if the
 	// positions don't match
 
 	// we allocate a 2d array for the temp grid (wrong orientation, but directions for each node
@@ -789,7 +787,7 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 	}
 
 	{
-		// find one edge and then one of the adjacent ones
+		// find one corner and then one of the adjacent ones
 
 		TMAP_TYPENAME_ITER(LightMap2Impl)
 		iter = TMAP_ITER_INIT(LightMap2Impl, map);
@@ -801,15 +799,16 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 			const size_t size = TMAP_SIZE(LightSetImpl, &(value.value.edges));
 
 			if(size == 2) {
-				// got an edge
-				LightInfo2* edge = TMAP_GET_MUT(LightMap2Impl, map, value.key);
+				// got an corner
+				LightInfo2* corner = TMAP_GET_MUT(LightMap2Impl, map, value.key);
 
-				Node edge_node = {.light = value.key, .info = edge};
+				Node corner_node = {.light = value.key, .info = corner};
 
-				LightInfo2* edge2 = find_adjacent_edge(map, lights_array, edge_node, array_size);
+				LightInfo2* corner2 =
+				    find_adjacent_corner(map, lights_array, corner_node, array_size);
 
-				if(edge2 == NULL) {
-					ABORT_WITH_MESSAGE("couldn't find edge");
+				if(corner2 == NULL) {
+					ABORT_WITH_MESSAGE("couldn't find corner");
 				}
 
 				break;
@@ -981,7 +980,7 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 		ABORT_WITH_MESSAGE("implementation error: no valid transformation");
 	}
 
-	// determine which real world position the left edge has
+	// determine which real world position the left corner has
 
 	// juts use the first one, we do arithmetic, no graph algorithm for this
 	const size_t light_idx = 0;
@@ -1004,13 +1003,13 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 	} \
 	res = (a) - (b)
 
-	CHECKED_SUB(const size_t edge_x, positions[light_idx].coordinates->x,
+	CHECKED_SUB(const size_t corner_x, positions[light_idx].coordinates->x,
 	            (distance_pos.x * distance));
 
-	CHECKED_SUB(const size_t edge_y, positions[light_idx].coordinates->y,
+	CHECKED_SUB(const size_t corner_y, positions[light_idx].coordinates->y,
 	            (distance_pos.y * distance));
 
-	const Coordinate edge_pos = {.x = edge_x, .y = edge_y};
+	const Coordinate corner_pos = {.x = corner_x, .y = corner_y};
 
 	// get the offset for the final position
 
@@ -1027,9 +1026,9 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 	const Coordinate final_pos_array =
 	    transform_array_idx(final_info->array_idx, array_size, transformed);
 
-	const size_t final_x = edge_pos.x + (final_pos_array.x * distance);
+	const size_t final_x = corner_pos.x + (final_pos_array.x * distance);
 
-	const size_t final_y = edge_pos.y + (final_pos_array.y * distance);
+	const size_t final_y = corner_pos.y + (final_pos_array.y * distance);
 
 	const Coordinate final_pos = {.x = final_x, .y = final_y};
 
