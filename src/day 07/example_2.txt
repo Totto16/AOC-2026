@@ -1,4 +1,4 @@
 A is between X and B
-A is at 6,6
+A is at 3,3
 C is -3,-3 from B
 C is at 1,1

@@ -536,6 +536,8 @@ static bool try_resolve_line_part2(NodeMap* map, const Line* line) {
 			                     .y = pos_y,
 			                 }};
 
+			fprintf(stderr, "REL: resolved: %zu %zu\n", pos_x, pos_y);
+
 			TmapInsertResult insert_result =
 			    TMAP_INSERT(NodeMapImplD7, map, rel->rel_to, info, false);
 
@@ -586,6 +588,8 @@ static bool try_resolve_line_part2(NodeMap* map, const Line* line) {
 				                     .y = pos_y,
 				                 }};
 
+				fprintf(stderr, "BTW: resolved: %zu %zu\n", pos_x, pos_y);
+
 				TmapInsertResult insert_result =
 				    TMAP_INSERT(NodeMapImplD7, map, btw->dest_end, info, false);
 
@@ -611,6 +615,8 @@ static bool try_resolve_line_part2(NodeMap* map, const Line* line) {
 				                     .y = pos_y,
 				                 }};
 
+				fprintf(stderr, "BTW: resolved: %zu %zu\n", pos_x, pos_y);
+
 				TmapInsertResult insert_result =
 				    TMAP_INSERT(NodeMapImplD7, map, btw->dest_start, info, false);
 
@@ -632,7 +638,7 @@ static void find_more_results(NodeMap* map, LineIdxArray* to_process, const Line
 
 	// for our custom example this is the reasoning
 	// (1,1) = (-3,-3) + B =>  B = (4,4)
-	// (6,6) = [X + (4,4)] / 2 => X = (2,2)
+	// (3,3) = [X + (4,4)] / 2 => X = (2,2)
 
 	while(TVEC_LENGTH(LineIdx, *to_process) != 0) {
 
@@ -644,7 +650,13 @@ static void find_more_results(NodeMap* map, LineIdxArray* to_process, const Line
 
 			const Line line = TVEC_AT(Line, *lines, idx.idx);
 
+			fprintf(stderr, "Parsed line: ");
+			print_line(stderr, &line);
+			fprintf(stderr, "\n");
+
 			bool resolved = try_resolve_line_part2(map, &line);
+
+			fprintf(stderr, "resolved: %d\n", resolved);
 
 			if(resolved) {
 				progress = true;
