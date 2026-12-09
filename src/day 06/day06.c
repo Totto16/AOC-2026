@@ -187,11 +187,11 @@ TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Node, node, Monostate, NodeSetImpl)
 
 /* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
-TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Node, node, Node, NodeMapImpl)
+TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(Node, node, Node, NodeMapImplD6)
 /* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
  */
 
-typedef TMAP_TYPENAME_MAP(NodeMapImpl) NodeMap;
+typedef TMAP_TYPENAME_MAP(NodeMapImplD6) NodeMap;
 
 TMAP_HASH_FUNC_SIG(Node, node) {
 	return TMAP_HASH_SCALAR(key.light.value);
@@ -204,7 +204,7 @@ TMAP_EQ_FUNC_SIG(Node, node) {
 typedef TMAP_TYPENAME_MAP(NodeSetImpl) NodeSet;
 
 static void free_node_map(NodeMap* came_from) {
-	TMAP_FREE(NodeMapImpl, came_from);
+	TMAP_FREE(NodeMapImplD6, came_from);
 }
 
 static void free_node_set(NodeSet* visited) {
@@ -247,7 +247,7 @@ static LightInfo2* find_adjacent_corner(LightMap2* map, Light* lights_array, Nod
 		}
 	}
 
-	NodeMap came_from = TMAP_EMPTY(NodeMapImpl);
+	NodeMap came_from = TMAP_EMPTY(NodeMapImplD6);
 
 #define FREE_AT_END() \
 	do { \
@@ -275,7 +275,7 @@ static LightInfo2* find_adjacent_corner(LightMap2* map, Light* lights_array, Nod
 
 			while(true) {
 
-				Node* came_entry = TMAP_GET_MUT(NodeMapImpl, &came_from, node);
+				Node* came_entry = TMAP_GET_MUT(NodeMapImplD6, &came_from, node);
 
 				if(came_entry == NULL) {
 					break;
@@ -324,7 +324,7 @@ static LightInfo2* find_adjacent_corner(LightMap2* map, Light* lights_array, Nod
 				ABORT_WITH_MESSAGE("invalid insert");
 			}
 
-			insert_result = TMAP_INSERT(NodeMapImpl, &came_from, child, current, false);
+			insert_result = TMAP_INSERT(NodeMapImplD6, &came_from, child, current, false);
 
 			if(insert_result != TmapInsertResultOk) {
 				ABORT_WITH_MESSAGE("invalid insert");

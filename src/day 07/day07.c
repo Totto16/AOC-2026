@@ -1,5 +1,8 @@
 #include "helpers/base.h"
 
+#include <tmap.h>
+#include <tvec.h>
+
 typedef enum : uint8_t {
 	LineTypeAbs = 0,
 	LineTypeRel,
@@ -399,23 +402,28 @@ static Line parse_line_from_str(tstr_view input) {
 [[maybe_unused]] static void print_line(FILE* stream, const Line* line) {
 	switch(line->type) {
 		case LineTypeAbs: {
+			const LineAbs* abs = &(line->data.abs);
+
 			fprintf(stream, "abs " TSTR_FMT " " UINT64_T_FMT "," UINT64_T_FMT,
-			        TSV_FMT_ARGS(line->data.abs.src.name), line->data.abs.x, line->data.abs.y);
+			        TSV_FMT_ARGS(abs->src.name), abs->x, abs->y);
 
 			break;
 		}
 		case LineTypeRel: {
+			const LineRel* rel = &(line->data.rel);
+
 			fprintf(stream, "rel " TSTR_FMT " " INT64_T_FMT "," INT64_T_FMT " to " TSTR_FMT,
-			        TSV_FMT_ARGS(line->data.rel.src.name), line->data.rel.rel_x,
-			        line->data.rel.rel_y, TSV_FMT_ARGS(line->data.rel.rel_to.name));
+			        TSV_FMT_ARGS(rel->src.name), rel->rel_x, rel->rel_y,
+			        TSV_FMT_ARGS(rel->rel_to.name));
 
 			break;
 		}
 		case LineTypeBtw: {
+			const LineBtw* btw = &(line->data.btw);
+
 			fprintf(stream, "btw " TSTR_FMT " -> " TSTR_FMT " and " TSTR_FMT,
-			        TSV_FMT_ARGS(line->data.btw.src.name),
-			        TSV_FMT_ARGS(line->data.btw.dest_start.name),
-			        TSV_FMT_ARGS(line->data.btw.dest_end.name));
+			        TSV_FMT_ARGS(btw->src.name), TSV_FMT_ARGS(btw->dest_start.name),
+			        TSV_FMT_ARGS(btw->dest_end.name));
 
 			break;
 		}
@@ -426,7 +434,150 @@ static Line parse_line_from_str(tstr_view input) {
 	}
 }
 
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type) */
+TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(Line)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type) */
+
+typedef TVEC_TYPENAME(Line) LineArray;
+
+typedef struct {
+	size_t idx;
+} LineIdx;
+
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type) */
+TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(LineIdx)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type) */
+
+typedef TVEC_TYPENAME(LineIdx) LineIdxArray;
+
+typedef struct {
+	uint64_t x;
+	uint64_t y;
+} Position;
+
+typedef struct {
+	Position pos;
+} NodeInfo;
+
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(NodeName, node_name, NodeInfo, NodeMapImplD7)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+TMAP_HASH_FUNC_SIG(NodeName, node_name) {
+	return TMAP_HASH_BYTES(key.name.data, key.name.len);
+}
+
+TMAP_EQ_FUNC_SIG(NodeName, node_name) {
+	return tstr_view_eq_view(key1.name, key2.name);
+}
+typedef TMAP_TYPENAME_MAP(NodeMapImplD7) NodeMap;
+
+static uint64_t add_relative_coords(const uint64_t src, const int64_t rel) {
+
+	if(rel > 0) {
+		// if it overflow we don't care xD
+
+		return src + (uint64_t)rel;
+	}
+
+	if(src < (uint64_t)(-(rel))) {
+		ABORT_WITH_MESSAGE("implementation error: add would underflow");
+	}
+
+	return (uint64_t)((int64_t)src + rel);
+}
+
+static uint64_t get_halfpoint(const uint64_t start, const uint64_t end) {
+
+	if(((end + start) % 2) != 0) {
+		return (end + start) / 2;
+		// TODO: should we ignreo that?
+		//  ABORT_WITH_MESSAGE("implementation error: halfway point is truncated");
+	}
+
+	return (end + start) / 2;
+}
+
+static bool try_resolve_line(NodeMap* map, const Line* line) {
+	switch(line->type) {
+		case LineTypeAbs: {
+			ABORT_WITH_MESSAGE("an abs line should never end here");
+		}
+		case LineTypeRel: {
+			const LineRel* rel = &(line->data.rel);
+
+			const NodeInfo* entry = TMAP_GET(NodeMapImplD7, map, rel->rel_to);
+
+			if(entry == NULL) {
+				return false;
+			}
+
+			const uint64_t pos_x = add_relative_coords(entry->pos.x, rel->rel_x);
+
+			const uint64_t pos_y = add_relative_coords(entry->pos.y, rel->rel_y);
+
+			NodeInfo info = {.pos = {
+			                     .x = pos_x,
+			                     .y = pos_y,
+			                 }};
+
+			fprintf(stderr, "REL: resolving: " TSTR_FMT " to %zu %zu\n",
+			        TSV_FMT_ARGS(rel->src.name), pos_x, pos_y);
+
+			TmapInsertResult insert_result = TMAP_INSERT(NodeMapImplD7, map, rel->src, info, false);
+
+			if(insert_result != TmapInsertResultOk) {
+				ABORT_WITH_MESSAGE("invalid insert");
+			}
+
+			return true;
+		}
+		case LineTypeBtw: {
+			const LineBtw* btw = &(line->data.btw);
+
+			const NodeInfo* start_entry = TMAP_GET(NodeMapImplD7, map, btw->dest_start);
+
+			if(start_entry == NULL) {
+				return false;
+			}
+
+			const NodeInfo* end_entry = TMAP_GET(NodeMapImplD7, map, btw->dest_end);
+
+			if(end_entry == NULL) {
+				return false;
+			}
+
+			const uint64_t pos_x = get_halfpoint(start_entry->pos.x, end_entry->pos.x);
+
+			const uint64_t pos_y = get_halfpoint(start_entry->pos.y, end_entry->pos.y);
+
+			NodeInfo info = {.pos = {
+			                     .x = pos_x,
+			                     .y = pos_y,
+			                 }};
+
+			fprintf(stderr, "BTW: resolving: " TSTR_FMT " to %zu %zu\n",
+			        TSV_FMT_ARGS(btw->src.name), pos_x, pos_y);
+
+			TmapInsertResult insert_result = TMAP_INSERT(NodeMapImplD7, map, btw->src, info, false);
+
+			if(insert_result != TmapInsertResultOk) {
+				ABORT_WITH_MESSAGE("invalid insert");
+			}
+
+			return true;
+		}
+
+		default: {
+			ABORT_WITH_MESSAGE("invalid line type");
+		}
+	}
+}
+
 static DayResult solve_day07(const tstr* input, const bool is_example, const DayPart part) {
+
+	LineArray lines = TVEC_EMPTY(Line);
 
 	tstr_split_iter split_iter = tstr_split_init(tstr_as_view(input), "\n");
 
@@ -452,13 +603,118 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 		fprintf(stderr, "Parsed line: ");
 		print_line(stderr, &line);
 		fprintf(stderr, "\n");
+
+		TvecResult push_res = TVEC_PUSH(Line, &lines, line);
+
+		if(push_res != TvecResultOk) {
+			ABORT_WITH_MESSAGE("array push OOM");
+		}
 	}
+
+	// setup the process queue, it contains the lines to be processed (as idx into the lines array)
+	LineIdxArray to_process = TVEC_EMPTY(LineIdx);
+
+	NodeMap mapped_nodes = TMAP_EMPTY(NodeMapImplD7);
+
+	for(size_t i = 0; i < TVEC_LENGTH(Line, lines); ++i) {
+		const Line line = TVEC_AT(Line, lines, i);
+
+		switch(line.type) {
+			case LineTypeAbs: {
+
+				NodeName src = line.data.abs.src;
+				NodeInfo info = {.pos = {
+				                     .x = line.data.abs.x,
+				                     .y = line.data.abs.y,
+				                 }};
+
+				TmapInsertResult insert_result =
+				    TMAP_INSERT(NodeMapImplD7, &mapped_nodes, src, info, false);
+
+				if(insert_result != TmapInsertResultOk) {
+					ABORT_WITH_MESSAGE("invalid insert");
+				}
+
+				break;
+			}
+			case LineTypeRel:
+			case LineTypeBtw: {
+
+				TvecResult push_res = TVEC_PUSH(LineIdx, &to_process, (LineIdx){.idx = i});
+
+				if(push_res != TvecResultOk) {
+					ABORT_WITH_MESSAGE("array push OOM");
+				}
+
+				break;
+			}
+
+			default: {
+				ABORT_WITH_MESSAGE("invalid line type");
+			}
+		}
+	}
+
+	while(TVEC_LENGTH(LineIdx, to_process) != 0) {
+
+		bool progress = false;
+		fprintf(stderr, "have left: %zu\n", TVEC_LENGTH(LineIdx, to_process));
+
+		for(size_t i = 0; i < TVEC_LENGTH(LineIdx, to_process); ++i) {
+
+			const LineIdx idx = TVEC_AT(LineIdx, to_process, i);
+
+			const Line line = TVEC_AT(Line, lines, idx.idx);
+
+			fprintf(stderr, "Processing line: ");
+			print_line(stderr, &line);
+			fprintf(stderr, "\n");
+
+			bool resolved = try_resolve_line(&mapped_nodes, &line);
+
+			fprintf(stderr, "resolved: %d\n", resolved);
+
+			if(resolved) {
+				progress = true;
+
+				TVEC_SWAP_REMOVE(LineIdx, &to_process, i);
+
+				// we break, as the size of the vector changes, so it's generally safer to just
+				// restart the whole loop
+				break;
+			}
+		}
+
+		if(!progress) {
+
+			// some nodes don't need resolving apparently, so I was dong this in the incorrect order
+			// ABORT_WITH_MESSAGE("deadlock on trying to resolve all nodes");
+			break;
+		}
+	}
+
+	const NodeName final_node = {.name = TSTR_VIEW_LIT("SHOVEL")};
+
+	const NodeInfo* entry = TMAP_GET(NodeMapImplD7, &mapped_nodes, final_node);
+
+	if(entry == NULL) {
+		ABORT_WITH_MESSAGE("final node not resolved");
+	}
+
+	tstr str = tstr_from("");
+
+	TStrResult res = tstr_fmt(&str, UINT64_T_FMT "," UINT64_T_FMT, entry->pos.x, entry->pos.y);
+
+	if(res != TStrResultOk) {
+		ABORT_WITH_MESSAGE("octal string from number error");
+	}
+
+	// TODO: free here
 
 	UNUSED(is_example);
 	UNUSED(part);
 
-	DayResult result = DAY_RESULT_NUMBER(0);
-
+	DayResult result = DAY_RESULT_STRING(str);
 	return result;
 }
 
@@ -475,7 +731,7 @@ static const DayStruct day07 = {
     .solve_fn = solve_day07,
     .results = {.example =
                     {
-                        .first = DAY_RESULT_NUMBER_CONST(-1),
+                        .first = DAY_RESULT_STRING_CONST(TSTR_LIT_CONST("10185,13797")),
                         .second = DAY_RESULT_NUMBER_CONST(-1),
                     },
                 .real = {.first = {.has_result = false, .result = DAY_RESULT_NUMBER_CONST(-1)},
