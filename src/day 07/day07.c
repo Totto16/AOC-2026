@@ -892,7 +892,7 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 				const Z3SymbolsInfo* dest_end_symbols =
 				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_end));
 
-				const uint8_t Z3_CONSTRAINTS_BETWEEN = 3;
+				const uint8_t Z3_CONSTRAINTS_BETWEEN = 1;
 				// src = (start + end) / 2
 
 				if(Z3_CONSTRAINTS_BETWEEN == 0) {
@@ -1079,6 +1079,51 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 						Z3_solver_assert(ctx, solver, y_res);
 					}
 
+				} else if(Z3_CONSTRAINTS_BETWEEN == 5) {
+
+					Z3_ast args_x[] = {dest_start_symbols->x.ast, dest_end_symbols->x.ast};
+					Z3_ast sum_x = Z3_mk_add(ctx, 2, args_x);
+
+					Z3_ast two_x = Z3_mk_int64(ctx, 2, int_sort);
+
+					// Note this has the expected rounding behaviour as it operates on ints and
+					// not reals!
+					Z3_ast div_x = Z3_mk_div(ctx, sum_x, two_x);
+
+					Z3_ast x_res = Z3_mk_eq(ctx, src_symbols->x.ast, div_x);
+
+					Z3_solver_assert(ctx, solver, x_res);
+
+					Z3_ast args_y[] = {dest_start_symbols->y.ast, dest_end_symbols->y.ast};
+					Z3_ast sum_y = Z3_mk_add(ctx, 2, args_y);
+
+					Z3_ast two_y = Z3_mk_int64(ctx, 2, int_sort);
+
+					// Note this has the expected rounding behaviour as it operates on ints and
+					// not reals!
+
+					Z3_ast div_y = Z3_mk_div(ctx, sum_y, two_y);
+
+					Z3_ast y_res = Z3_mk_eq(ctx, src_symbols->y.ast, div_y);
+
+					Z3_solver_assert(ctx, solver, y_res);
+
+					// additionally assert that they use both the same truncating!
+
+					Z3_ast mul_args_x[] = {sum_x, two_x};
+					Z3_ast mul_x = Z3_mk_mul(ctx, 2, mul_args_x);
+					Z3_ast sub_args_x[] = {mul_x, div_x};
+					Z3_ast diff_div_x = Z3_mk_sub(ctx, 2, sub_args_x);
+
+					Z3_ast mul_args_y[] = {sum_y, two_y};
+					Z3_ast mul_y = Z3_mk_mul(ctx, 2, mul_args_y);
+					Z3_ast sub_args_y[] = {mul_y, div_y};
+					Z3_ast diff_div_y = Z3_mk_sub(ctx, 2, sub_args_y);
+
+					Z3_ast same_div_diff_res = Z3_mk_eq(ctx, diff_div_x, diff_div_y);
+
+					Z3_solver_assert(ctx, solver, same_div_diff_res);
+
 				} else {
 					ABORT_WITH_MESSAGE("implementation error");
 				}
@@ -1151,7 +1196,8 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 
 				fprintf(stderr, "MODEL 2:\n%s\n", Z3_model_to_string(ctx, model2));
 
-				ABORT_WITH_MESSAGE("Z3 error: Multiple solutions");
+				// TODO
+				// ABORT_WITH_MESSAGE("Z3 error: Multiple solutions");
 
 			} else if(result == Z3_L_FALSE) {
 				// fprintf(stderr, "Unique solution for x\n");
@@ -1245,9 +1291,19 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 
 static void find_results_part2(NodeMap* map, LineIdxArray* to_process, const LineArray* lines) {
 
-	/* #ifdef _AOC_2026_DAY_07_HAVE_Z3
-	    try_solving_with_z3(map, to_process, lines);
-	#endif */
+#if defined(_AOC_2026_DAY_07_HAVE_Z3) && true
+	try_solving_with_z3(map, to_process, lines);
+
+	if(TVEC_LENGTH(LineIdx, *to_process) != 0) {
+		// in part 2 we need to resolve ALL nodes
+
+		fprintf(stderr, "remaining nodes: %zu\n", TVEC_LENGTH(LineIdx, *to_process));
+
+		// TODO: solve ourselves, if we have the will to do that xD
+		ABORT_WITH_MESSAGE("deadlock on trying to resolve all nodes");
+	}
+
+#endif
 
 	// for our custom example this is the reasoning
 	// (1,1) = (-3,-3) + B =>  B = (4,4)
