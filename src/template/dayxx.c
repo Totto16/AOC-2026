@@ -2,7 +2,7 @@
 
 static DayResult solve_dayXX(const tstr* input, const bool is_example, const DayPart part) {
 
-	DayResult result = 0;
+	DayResult result = DAY_RESULT_NUMBER(0);
 
 	UNUSED(input);
 	UNUSED(is_example);
