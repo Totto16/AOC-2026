@@ -1,4 +1,9 @@
 {
     "part1": [],
-    "part2": []
+    "part2": [
+        {
+            "input": "A is at 0,0\nA is between B and F\nC is +1,+1 from B\nX is between C and E\nE = +1,+1 from F",
+            "result": "1,1"
+        }
+    ]
 }

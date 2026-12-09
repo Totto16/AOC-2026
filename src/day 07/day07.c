@@ -450,9 +450,11 @@ TVEC_DEFINE_AND_IMPLEMENT_VEC_TYPE(LineIdx)
 
 typedef TVEC_TYPENAME(LineIdx) LineIdxArray;
 
+typedef int64_t CoordinatePoint;
+
 typedef struct {
-	uint64_t x;
-	uint64_t y;
+	CoordinatePoint x;
+	CoordinatePoint y;
 } Position;
 
 typedef struct {
@@ -473,25 +475,194 @@ TMAP_EQ_FUNC_SIG(NodeName, node_name) {
 }
 typedef TMAP_TYPENAME_MAP(NodeMapImplD7) NodeMap;
 
-static uint64_t add_relative_coords(const uint64_t src, const int64_t rel) {
-
-	if(rel > 0) {
-		// if it overflow we don't care xD
-
-		return src + (uint64_t)rel;
-	}
-
-	if(src < (uint64_t)(-(rel))) {
-		ABORT_WITH_MESSAGE("implementation error: add would underflow");
-	}
-
-	return (uint64_t)((int64_t)src + rel);
+static inline CoordinatePoint add_relative_coords(const CoordinatePoint src,
+                                                  const CoordinatePoint rel) {
+	return src + rel;
 }
 
-static uint64_t get_halfpoint(const uint64_t start, const uint64_t end) {
+static inline CoordinatePoint sub_relative_coords(const CoordinatePoint src,
+                                                  const CoordinatePoint rel) {
+	return src - rel;
+}
+
+static inline CoordinatePoint get_halfpoint(const CoordinatePoint start,
+                                            const CoordinatePoint end) {
 
 	// NOTE: the truncation, when the sum is not a multiple of 2 is intended
-	return (end + start) / 2;
+	return (start + end) / 2;
+}
+
+static inline CoordinatePoint get_halfpoint_reversed(const CoordinatePoint start,
+                                                     const CoordinatePoint end) {
+
+	// NOTE: the truncation, when the sum is not a multiple of 2 is intended
+	return (2 * start) - end;
+}
+
+static bool try_resolve_line(NodeMap* map, const Line* line);
+
+static bool try_resolve_line_part2(NodeMap* map, const Line* line) {
+	bool part1_resolved = try_resolve_line(map, line);
+
+	if(part1_resolved) {
+		return part1_resolved;
+	}
+
+	switch(line->type) {
+		case LineTypeAbs: {
+			ABORT_WITH_MESSAGE("an abs line should never end here");
+		}
+		case LineTypeRel: {
+			const LineRel* rel = &(line->data.rel);
+
+			// if the source node has already and entry, reformulate this and then solve it
+
+			const NodeInfo* src_entry = TMAP_GET(NodeMapImplD7, map, rel->src);
+
+			if(src_entry == NULL) {
+				return false;
+			}
+
+			// original equation:
+			// src = dest + rel
+			// => dest = src - rel
+
+			const CoordinatePoint pos_x = sub_relative_coords(src_entry->pos.x, rel->rel_x);
+
+			const CoordinatePoint pos_y = sub_relative_coords(src_entry->pos.y, rel->rel_y);
+
+			NodeInfo info = {.pos = {
+			                     .x = pos_x,
+			                     .y = pos_y,
+			                 }};
+
+			TmapInsertResult insert_result =
+			    TMAP_INSERT(NodeMapImplD7, map, rel->rel_to, info, false);
+
+			if(insert_result != TmapInsertResultOk) {
+				ABORT_WITH_MESSAGE("invalid insert");
+			}
+
+			return true;
+		}
+		case LineTypeBtw: {
+			const LineBtw* btw = &(line->data.btw);
+
+			// if tow of the involved nodes have already and entry, reformulate this and then solve
+			// it
+
+			const NodeInfo* src_entry = TMAP_GET(NodeMapImplD7, map, btw->src);
+
+			if(src_entry == NULL) {
+				return false;
+			}
+
+			const NodeInfo* start_entry = TMAP_GET(NodeMapImplD7, map, btw->dest_start);
+
+			const NodeInfo* end_entry = TMAP_GET(NodeMapImplD7, map, btw->dest_end);
+
+			if(start_entry == NULL && end_entry == NULL) {
+				return false;
+			}
+
+			if(start_entry != NULL && end_entry != NULL) {
+				ABORT_WITH_MESSAGE("should be unreachable");
+			}
+
+			if(start_entry != NULL) {
+
+				// original equation:
+				// src = (start + end) / 2
+				// => end =  (2 * src) - start
+
+				const CoordinatePoint pos_x =
+				    get_halfpoint_reversed(src_entry->pos.x, start_entry->pos.x);
+
+				const CoordinatePoint pos_y =
+				    get_halfpoint_reversed(src_entry->pos.y, start_entry->pos.y);
+
+				NodeInfo info = {.pos = {
+				                     .x = pos_x,
+				                     .y = pos_y,
+				                 }};
+
+				TmapInsertResult insert_result =
+				    TMAP_INSERT(NodeMapImplD7, map, btw->dest_end, info, false);
+
+				if(insert_result != TmapInsertResultOk) {
+					ABORT_WITH_MESSAGE("invalid insert");
+				}
+
+				return true;
+			} else {
+
+				// original equation:
+				// src = (start + end) / 2
+				// => start =  (2 * src) - end
+
+				const CoordinatePoint pos_x =
+				    get_halfpoint_reversed(src_entry->pos.x, end_entry->pos.x);
+
+				const CoordinatePoint pos_y =
+				    get_halfpoint_reversed(src_entry->pos.y, end_entry->pos.y);
+
+				NodeInfo info = {.pos = {
+				                     .x = pos_x,
+				                     .y = pos_y,
+				                 }};
+
+				TmapInsertResult insert_result =
+				    TMAP_INSERT(NodeMapImplD7, map, btw->dest_start, info, false);
+
+				if(insert_result != TmapInsertResultOk) {
+					ABORT_WITH_MESSAGE("invalid insert");
+				}
+
+				return true;
+			}
+		}
+
+		default: {
+			ABORT_WITH_MESSAGE("invalid line type");
+		}
+	}
+}
+
+static void find_more_results(NodeMap* map, LineIdxArray* to_process, const LineArray* lines) {
+
+	// for our custom example this is the reasoning
+	// (1,1) = (-3,-3) + B =>  B = (4,4)
+	// (6,6) = [X + (4,4)] / 2 => X = (2,2)
+
+	while(TVEC_LENGTH(LineIdx, *to_process) != 0) {
+
+		bool progress = false;
+
+		for(size_t i = 0; i < TVEC_LENGTH(LineIdx, *to_process); ++i) {
+
+			const LineIdx idx = TVEC_AT(LineIdx, *to_process, i);
+
+			const Line line = TVEC_AT(Line, *lines, idx.idx);
+
+			bool resolved = try_resolve_line_part2(map, &line);
+
+			if(resolved) {
+				progress = true;
+
+				TVEC_SWAP_REMOVE(LineIdx, to_process, i);
+
+				// we break, as the size of the vector changes, so it's generally safer to just
+				// restart the whole loop
+				break;
+			}
+		}
+
+		if(!progress) {
+			// in part 2 we need to resolve ALL nodes
+			ABORT_WITH_MESSAGE("deadlock on trying to resolve all nodes");
+			break;
+		}
+	}
 }
 
 static bool try_resolve_line(NodeMap* map, const Line* line) {
@@ -508,9 +679,9 @@ static bool try_resolve_line(NodeMap* map, const Line* line) {
 				return false;
 			}
 
-			const uint64_t pos_x = add_relative_coords(entry->pos.x, rel->rel_x);
+			const CoordinatePoint pos_x = add_relative_coords(entry->pos.x, rel->rel_x);
 
-			const uint64_t pos_y = add_relative_coords(entry->pos.y, rel->rel_y);
+			const CoordinatePoint pos_y = add_relative_coords(entry->pos.y, rel->rel_y);
 
 			NodeInfo info = {.pos = {
 			                     .x = pos_x,
@@ -540,9 +711,9 @@ static bool try_resolve_line(NodeMap* map, const Line* line) {
 				return false;
 			}
 
-			const uint64_t pos_x = get_halfpoint(start_entry->pos.x, end_entry->pos.x);
+			const CoordinatePoint pos_x = get_halfpoint(start_entry->pos.x, end_entry->pos.x);
 
-			const uint64_t pos_y = get_halfpoint(start_entry->pos.y, end_entry->pos.y);
+			const CoordinatePoint pos_y = get_halfpoint(start_entry->pos.y, end_entry->pos.y);
 
 			NodeInfo info = {.pos = {
 			                     .x = pos_x,
@@ -599,7 +770,7 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 	// setup the process queue, it contains the lines to be processed (as idx into the lines array)
 	LineIdxArray to_process = TVEC_EMPTY(LineIdx);
 
-	NodeMap mapped_nodes = TMAP_EMPTY(NodeMapImplD7);
+	NodeMap map = TMAP_EMPTY(NodeMapImplD7);
 
 	for(size_t i = 0; i < TVEC_LENGTH(Line, lines); ++i) {
 		const Line line = TVEC_AT(Line, lines, i);
@@ -613,8 +784,7 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 				                     .y = line.data.abs.y,
 				                 }};
 
-				TmapInsertResult insert_result =
-				    TMAP_INSERT(NodeMapImplD7, &mapped_nodes, src, info, false);
+				TmapInsertResult insert_result = TMAP_INSERT(NodeMapImplD7, &map, src, info, false);
 
 				if(insert_result != TmapInsertResultOk) {
 					ABORT_WITH_MESSAGE("invalid insert");
@@ -650,7 +820,7 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 
 			const Line line = TVEC_AT(Line, lines, idx.idx);
 
-			bool resolved = try_resolve_line(&mapped_nodes, &line);
+			bool resolved = try_resolve_line(&map, &line);
 
 			if(resolved) {
 				progress = true;
@@ -671,9 +841,18 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 		}
 	}
 
-	const NodeName final_node = {.name = TSTR_VIEW_LIT("SHOVEL")};
+	if(part == DayPart2) {
+		find_more_results(&map, &to_process, &lines);
+	}
 
-	const NodeInfo* entry = TMAP_GET(NodeMapImplD7, &mapped_nodes, final_node);
+	NodeName final_node;
+	if(part == DayPart1) {
+		final_node = (NodeName){.name = TSTR_VIEW_LIT("SHOVEL")};
+	} else {
+		final_node = (NodeName){.name = TSTR_VIEW_LIT("X")};
+	}
+
+	const NodeInfo* entry = TMAP_GET(NodeMapImplD7, &map, final_node);
 
 	if(entry == NULL) {
 		ABORT_WITH_MESSAGE("final node not resolved");
@@ -690,7 +869,6 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 	// TODO: free here
 
 	UNUSED(is_example);
-	UNUSED(part);
 
 	DayResult result = DAY_RESULT_STRING(str);
 	return result;
@@ -710,7 +888,7 @@ static const DayStruct day07 = {
     .results = {.example =
                     {
                         .first = DAY_RESULT_STRING_CONST(TSTR_LIT_CONST("10185,13797")),
-                        .second = DAY_RESULT_NUMBER_CONST(-1),
+                        .second = DAY_RESULT_STRING_CONST(TSTR_LIT_CONST("2,2")),
                     },
                 .real = {.first = {.has_result = true,
                                    .result =
