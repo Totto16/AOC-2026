@@ -734,9 +734,18 @@ static void add_value_for_symbols(NodeMap* map, Z3_context* ctx, Z3_model* model
 		ABORT_WITH_MESSAGE("Z3 doesn't know value of a variable");
 	}
 
+	#ifdef _Z3_USE_REALS
+
 	if(!Z3_get_numeral_int64(*ctx, value_x, &pos_x)) {
-		ABORT_WITH_MESSAGE("a Z3 variabel can not be converted to int64_t");
+		ABORT_WITH_MESSAGE("a Z3 variable can not be converted to int64_t");
 	}
+
+	#else
+	double d_x = Z3_get_numeral_double(*ctx, value_x);
+
+	pos_x = (CoordinatePoint)d_x;
+
+	#endif
 
 	Z3_ast value_y;
 	CoordinatePoint pos_y;
@@ -744,9 +753,18 @@ static void add_value_for_symbols(NodeMap* map, Z3_context* ctx, Z3_model* model
 		ABORT_WITH_MESSAGE("Z3 doesn't know value of a variable");
 	}
 
-	if(!Z3_get_numeral_int64(*ctx, value_y, &pos_y)) {
-		ABORT_WITH_MESSAGE("a Z3 variabel can not be converted to int64_t");
+	#ifdef _Z3_USE_REALS
+
+	if(!Z3_get_numeral_int64(*ctx, value_x, &pos_y)) {
+		ABORT_WITH_MESSAGE("a Z3 variable can not be converted to int64_t");
 	}
+
+	#else
+	double d_y = Z3_get_numeral_double(*ctx, value_y);
+
+	pos_y = (CoordinatePoint)d_y;
+
+	#endif
 
 	NodeInfo info = {.pos = {
 	                     .x = pos_x,
@@ -792,6 +810,8 @@ static void add_value_for_symbols(NodeMap* map, Z3_context* ctx, Z3_model* model
 	return result;
 }
 
+	#define _Z3_USE_REALS
+
 static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const LineArray* lines) {
 
 	// 1. Create Z3 context
@@ -804,7 +824,11 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 	Z3_solver_inc_ref(ctx, solver);
 
 	// 3. Declare integer variables
+	#ifdef _Z3_USE_REALS
+	Z3_sort int_sort = Z3_mk_real_sort(ctx);
+	#else
 	Z3_sort int_sort = Z3_mk_int_sort(ctx);
+	#endif
 
 	Z3SymbolMap z3_symbols = TMAP_EMPTY(Z3SymbolMapImpl);
 
@@ -892,7 +916,7 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 				const Z3SymbolsInfo* dest_end_symbols =
 				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_end));
 
-				const uint8_t Z3_CONSTRAINTS_BETWEEN = 1;
+				const uint8_t Z3_CONSTRAINTS_BETWEEN = 0;
 				// src = (start + end) / 2
 
 				if(Z3_CONSTRAINTS_BETWEEN == 0) {
