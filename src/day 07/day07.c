@@ -490,12 +490,7 @@ static uint64_t add_relative_coords(const uint64_t src, const int64_t rel) {
 
 static uint64_t get_halfpoint(const uint64_t start, const uint64_t end) {
 
-	if(((end + start) % 2) != 0) {
-		return (end + start) / 2;
-		// TODO: should we ignreo that?
-		//  ABORT_WITH_MESSAGE("implementation error: halfway point is truncated");
-	}
-
+	// NOTE: the truncation, when the sum is not a multiple of 2 is intended
 	return (end + start) / 2;
 }
 
@@ -521,9 +516,6 @@ static bool try_resolve_line(NodeMap* map, const Line* line) {
 			                     .x = pos_x,
 			                     .y = pos_y,
 			                 }};
-
-			fprintf(stderr, "REL: resolving: " TSTR_FMT " to %zu %zu\n",
-			        TSV_FMT_ARGS(rel->src.name), pos_x, pos_y);
 
 			TmapInsertResult insert_result = TMAP_INSERT(NodeMapImplD7, map, rel->src, info, false);
 
@@ -556,9 +548,6 @@ static bool try_resolve_line(NodeMap* map, const Line* line) {
 			                     .x = pos_x,
 			                     .y = pos_y,
 			                 }};
-
-			fprintf(stderr, "BTW: resolving: " TSTR_FMT " to %zu %zu\n",
-			        TSV_FMT_ARGS(btw->src.name), pos_x, pos_y);
 
 			TmapInsertResult insert_result = TMAP_INSERT(NodeMapImplD7, map, btw->src, info, false);
 
@@ -599,10 +588,6 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 		if(line.type >= LineTypeMax) {
 			ABORT_WITH_MESSAGE("invalid input");
 		}
-
-		fprintf(stderr, "Parsed line: ");
-		print_line(stderr, &line);
-		fprintf(stderr, "\n");
 
 		TvecResult push_res = TVEC_PUSH(Line, &lines, line);
 
@@ -658,7 +643,6 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 	while(TVEC_LENGTH(LineIdx, to_process) != 0) {
 
 		bool progress = false;
-		fprintf(stderr, "have left: %zu\n", TVEC_LENGTH(LineIdx, to_process));
 
 		for(size_t i = 0; i < TVEC_LENGTH(LineIdx, to_process); ++i) {
 
@@ -666,13 +650,7 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 
 			const Line line = TVEC_AT(Line, lines, idx.idx);
 
-			fprintf(stderr, "Processing line: ");
-			print_line(stderr, &line);
-			fprintf(stderr, "\n");
-
 			bool resolved = try_resolve_line(&mapped_nodes, &line);
-
-			fprintf(stderr, "resolved: %d\n", resolved);
 
 			if(resolved) {
 				progress = true;
@@ -687,8 +665,8 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 
 		if(!progress) {
 
-			// some nodes don't need resolving apparently, so I was dong this in the incorrect order
-			// ABORT_WITH_MESSAGE("deadlock on trying to resolve all nodes");
+			// some nodes don't need resolving apparently, so I was doing this in the incorrect
+			// order but it works and is fast enough for part 1 :)
 			break;
 		}
 	}
@@ -734,7 +712,9 @@ static const DayStruct day07 = {
                         .first = DAY_RESULT_STRING_CONST(TSTR_LIT_CONST("10185,13797")),
                         .second = DAY_RESULT_NUMBER_CONST(-1),
                     },
-                .real = {.first = {.has_result = false, .result = DAY_RESULT_NUMBER_CONST(-1)},
+                .real = {.first = {.has_result = true,
+                                   .result =
+                                       DAY_RESULT_STRING_CONST(TSTR_LIT_CONST("15512,14274"))},
                          .second = {.has_result = false, .result = DAY_RESULT_NUMBER_CONST(-1)}}},
 };
 
