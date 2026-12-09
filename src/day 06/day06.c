@@ -896,9 +896,7 @@ static Coordinate determine_coordinates(LightMap2* map, const IdPositions* posit
 
 	// get the original mapped coordinates
 
-	// TODO: is the distance between nodes just 1, in the explaination it says it is the same?
-	// but its always one or always 2 between all nodes is a difference?   the explanation
-	// doesn#t state that and is written badly :( in the example it is 1,
+	// NOTE: The distance between nodes is just 1, in the explanation it just says it is the same.
 	const size_t distance = 1;
 
 	// rotate and flip the array until it is correct

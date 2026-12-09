@@ -1116,14 +1116,14 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 
 static void find_results_part2(NodeMap* map, LineIdxArray* to_process, const LineArray* lines) {
 
-#if defined(_AOC_2026_DAY_07_HAVE_Z3) && true
+#ifdef _AOC_2026_DAY_07_HAVE_Z3
 	try_solving_with_z3(map, to_process, lines);
 
 	if(TVEC_LENGTH(LineIdx, *to_process) != 0) {
 		// in part 2 we need to resolve ALL nodes
 
-		// TODO: solve ourselves, if we have the will to do that xD
-		// NOTE: no i don't will do that, as i have some horror flashbacks from 2025 day 10, where I
+		// NOTE: we should solve this ourselves, if we have the will to do that xD
+		// NOTE: no I don't will do that, as i have some horror flashbacks from 2025 day 10, where I
 		// tried to solve a similia problem xD
 		ABORT_WITH_MESSAGE("deadlock on trying to resolve all nodes");
 	}
@@ -1160,12 +1160,7 @@ static void find_results_part2(NodeMap* map, LineIdxArray* to_process, const Lin
 		if(!progress) {
 			// in part 2 we need to resolve ALL nodes
 
-#ifdef _AOC_2026_DAY_07_HAVE_Z3
-			try_solving_with_z3(map, to_process, lines);
-#else
-			// TODO: solve ourselves, if we have the will to do that xD
 			ABORT_WITH_MESSAGE("deadlock on trying to resolve all nodes");
-#endif
 
 			break;
 		}
@@ -1397,7 +1392,6 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 		ABORT_WITH_MESSAGE("octal string from number error");
 	}
 
-	// TODO: free here
 	free_lines(&lines);
 	free_line_idx(&to_process);
 	free_node_map(&map);

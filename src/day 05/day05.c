@@ -284,30 +284,6 @@ static void process_button(Number* acc, const Button* button) {
 	}
 }
 
-// TODO: port this to the tstr library
-static bool tstr_view_contains(tstr_view hay, tstr_view needle, size_t* pos) {
-
-	if(needle.len > hay.len) {
-		return false;
-	}
-
-	const size_t max_length = hay.len - needle.len;
-
-	for(size_t i = 0; i < max_length; ++i) {
-
-		tstr_view hay_part = (tstr_view){.data = hay.data + i, .len = needle.len};
-
-		if(tstr_view_eq_view(hay_part, needle)) {
-			if(pos != NULL) {
-				*pos = i;
-			}
-			return true;
-		}
-	}
-
-	return false;
-}
-
 static bool parse_button_from_str_view(tstr_view view, Button* out) {
 
 	if(view.len < 3) {

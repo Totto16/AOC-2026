@@ -1,7 +1,6 @@
 #pragma once
 
 #include "./cli.h"
-#include "./parser.h"
 #include "./utils.h"
 #include <inttypes.h>
 #include <stdbool.h>
