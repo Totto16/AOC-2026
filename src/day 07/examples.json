@@ -2,8 +2,12 @@
     "part1": [],
     "part2": [
         {
-            "input": "A is at 0,0\nA is between B and F\nC is +1,+1 from B\nX is between C and E\nE = +1,+1 from F",
+            "input": "A is at 0,0\nA is between B and F\nC is +1,+1 from B\nX is between C and E\nE is +1,+1 from F",
             "result": "1,1"
+        },
+        {
+            "input": "A is at 0,0\nA is between S and X\nS is 10,10 from X",
+            "result": "-5,-5"
         }
     ]
 }

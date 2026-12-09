@@ -634,6 +634,362 @@ static bool try_resolve_line_part2(NodeMap* map, const Line* line) {
 	}
 }
 
+#ifdef _AOC_2026_DAY_07_HAVE_Z3
+
+	#include <z3.h>
+
+typedef struct {
+	tstr str;
+	Z3_ast ast;
+	Z3_symbol symbol;
+} Z3SymbolInfo;
+
+typedef struct {
+	Z3SymbolInfo x;
+	Z3SymbolInfo y;
+} Z3SymbolsInfo;
+
+/* NOLINTBEGIN(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(NodeName, node_name, Z3SymbolsInfo, Z3SymbolMapImpl)
+/* NOLINTEND(misc-use-internal-linkage,totto-function-passing-type,clang-analyzer-core.FixedAddressDereference,bugprone-easily-swappable-parameters)
+ */
+
+typedef TMAP_TYPENAME_MAP(Z3SymbolMapImpl) Z3SymbolMap;
+
+static const Z3SymbolsInfo* get_node_symbol_for(Z3SymbolMap* map, const Z3_sort* int_sort,
+                                                Z3_context* ctx, const NodeName* name) {
+
+	const Z3SymbolsInfo* entry = TMAP_GET(Z3SymbolMapImpl, map, *name);
+
+	if(entry != NULL) {
+		return entry;
+	}
+
+	Z3SymbolsInfo info = {};
+
+	{
+
+		tstr value = tstr_from("");
+
+		TStrResult result = tstr_fmt(&value, TSTR_FMT "__impl__x", TSV_FMT_ARGS(name->name));
+
+		if(result != TStrResultOk) {
+			ABORT_WITH_MESSAGE("OOM");
+		}
+
+		Z3_symbol symbol = Z3_mk_string_symbol(*ctx, tstr_cstr(&value));
+
+		Z3_ast ast = Z3_mk_const(*ctx, symbol, *int_sort);
+
+		info.x = (Z3SymbolInfo){.str = value, .symbol = symbol, .ast = ast};
+	}
+
+	{
+
+		tstr value = tstr_from("");
+
+		TStrResult result = tstr_fmt(&value, TSTR_FMT "__impl__y", TSV_FMT_ARGS(name->name));
+
+		if(result != TStrResultOk) {
+			ABORT_WITH_MESSAGE("OOM");
+		}
+
+		Z3_symbol symbol = Z3_mk_string_symbol(*ctx, tstr_cstr(&value));
+
+		Z3_ast ast = Z3_mk_const(*ctx, symbol, *int_sort);
+
+		info.y = (Z3SymbolInfo){.str = value, .symbol = symbol, .ast = ast};
+	}
+
+	TmapInsertResult insert_result = TMAP_INSERT(Z3SymbolMapImpl, map, *name, info, false);
+
+	if(insert_result != TmapInsertResultOk) {
+		ABORT_WITH_MESSAGE("invalid insert");
+	}
+
+	const Z3SymbolsInfo* entry2 = TMAP_GET(Z3SymbolMapImpl, map, *name);
+
+	if(entry2 == NULL) {
+		ABORT_WITH_MESSAGE("invalid insert");
+	}
+
+	return entry2;
+}
+
+static void add_value_for_symbols(NodeMap* map, Z3_context* ctx, Z3_model* model,
+                                  const NodeName* name, const Z3SymbolsInfo* symbols) {
+
+	Z3_ast value_x;
+	CoordinatePoint pos_x;
+	if(!Z3_model_eval(*ctx, *model, symbols->x.ast, true, &value_x)) {
+		ABORT_WITH_MESSAGE("Z3 doesn't know value of a variable");
+	}
+
+	if(!Z3_get_numeral_int64(*ctx, value_x, &pos_x)) {
+		ABORT_WITH_MESSAGE("a Z3 variabel can not be converted to int64_t");
+	}
+
+	Z3_ast value_y;
+	CoordinatePoint pos_y;
+	if(!Z3_model_eval(*ctx, *model, symbols->y.ast, true, &value_y)) {
+		ABORT_WITH_MESSAGE("Z3 doesn't know value of a variable");
+	}
+
+	if(!Z3_get_numeral_int64(*ctx, value_y, &pos_y)) {
+		ABORT_WITH_MESSAGE("a Z3 variabel can not be converted to int64_t");
+	}
+
+	NodeInfo info = {.pos = {
+	                     .x = pos_x,
+	                     .y = pos_y,
+	                 }};
+
+	TmapInsertResult insert_result = TMAP_INSERT(NodeMapImplD7, map, *name, info, false);
+
+	if(insert_result == TmapInsertResultOk) {
+	} else if(insert_result == TmapInsertResultWouldOverwrite) {
+		// check if the resolved pos is the same as the one from us
+
+		const NodeInfo* entry = TMAP_GET(NodeMapImplD7, map, *name);
+
+		if(entry == NULL) {
+			ABORT_WITH_MESSAGE("invalid GET, even if we would overwrite");
+		}
+		if(entry->pos.x != info.pos.x) {
+			ABORT_WITH_MESSAGE("custom and Z3 solver disagree on values");
+		}
+
+		if(entry->pos.y != info.pos.y) {
+			ABORT_WITH_MESSAGE("custom and Z3 solver disagree on values");
+		}
+
+	} else {
+		ABORT_WITH_MESSAGE("invalid insert");
+	}
+}
+
+static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const LineArray* lines) {
+
+	// 1. Create Z3 context
+	Z3_config cfg = Z3_mk_config();
+	Z3_context ctx = Z3_mk_context(cfg);
+	Z3_del_config(cfg);
+
+	// 2. Create solver
+	Z3_solver solver = Z3_mk_solver(ctx);
+	Z3_solver_inc_ref(ctx, solver);
+
+	// 3. Declare integer variables
+	Z3_sort int_sort = Z3_mk_int_sort(ctx);
+
+	Z3SymbolMap z3_symbols = TMAP_EMPTY(Z3SymbolMapImpl);
+
+	// setup the whole system
+
+	// set the known positions
+
+	TMAP_TYPENAME_ITER(NodeMapImplD7)
+	iter = TMAP_ITER_INIT(NodeMapImplD7, map);
+
+	TMAP_TYPENAME_ENTRY(NodeMapImplD7) value;
+
+	while(TMAP_ITER_NEXT(NodeMapImplD7, &iter, &value)) {
+
+		const Z3SymbolsInfo* node_symbols =
+		    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &value.key);
+
+		Z3_ast pos_x = Z3_mk_int64(ctx, value.value.pos.x, int_sort);
+		Z3_ast x_res = Z3_mk_eq(ctx, node_symbols->x.ast, pos_x);
+
+		Z3_solver_assert(ctx, solver, x_res);
+
+		Z3_ast pos_y = Z3_mk_int64(ctx, value.value.pos.y, int_sort);
+		Z3_ast y_res = Z3_mk_eq(ctx, node_symbols->y.ast, pos_y);
+
+		Z3_solver_assert(ctx, solver, y_res);
+	}
+
+	// set the unknown positions
+
+	for(size_t i = 0; i < TVEC_LENGTH(LineIdx, *to_process); ++i) {
+
+		const LineIdx idx = TVEC_AT(LineIdx, *to_process, i);
+
+		const Line line = TVEC_AT(Line, *lines, idx.idx);
+
+		switch(line.type) {
+			case LineTypeAbs: {
+				ABORT_WITH_MESSAGE("an abs line should never end here");
+			}
+			case LineTypeRel: {
+				const LineRel* rel = &(line.data.rel);
+
+				const Z3SymbolsInfo* src_symbols =
+				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(rel->src));
+
+				const Z3SymbolsInfo* dest_symbols =
+				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(rel->rel_to));
+
+				// src = dest + rel
+
+				Z3_ast rel_x = Z3_mk_int64(ctx, rel->rel_x, int_sort);
+
+				Z3_ast args_x[] = {dest_symbols->x.ast, rel_x};
+				Z3_ast sum_x = Z3_mk_add(ctx, 2, args_x);
+
+				Z3_ast x_res = Z3_mk_eq(ctx, src_symbols->x.ast, sum_x);
+
+				Z3_solver_assert(ctx, solver, x_res);
+
+				Z3_ast rel_y = Z3_mk_int64(ctx, rel->rel_y, int_sort);
+
+				Z3_ast args_y[] = {dest_symbols->y.ast, rel_y};
+				Z3_ast sum_y = Z3_mk_add(ctx, 2, args_y);
+
+				Z3_ast y_res = Z3_mk_eq(ctx, src_symbols->y.ast, sum_y);
+
+				Z3_solver_assert(ctx, solver, y_res);
+
+				break;
+			}
+			case LineTypeBtw: {
+				const LineBtw* btw = &(line.data.btw);
+
+				const Z3SymbolsInfo* src_symbols =
+				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->src));
+
+				const Z3SymbolsInfo* dest_start_symbols =
+				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_start));
+
+				const Z3SymbolsInfo* dest_end_symbols =
+				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_end));
+
+				// src = (start + end) / 2
+
+				Z3_ast args_x[] = {dest_start_symbols->x.ast, dest_end_symbols->x.ast};
+				Z3_ast sum_x = Z3_mk_add(ctx, 2, args_x);
+
+				Z3_ast two_x = Z3_mk_int64(ctx, 2, int_sort);
+
+				// Note this has the expected rounding behaviour as it operates on ints and not
+				// reals!
+				Z3_ast div_x = Z3_mk_div(ctx, sum_x, two_x);
+
+				Z3_ast x_res = Z3_mk_eq(ctx, src_symbols->x.ast, div_x);
+
+				Z3_solver_assert(ctx, solver, x_res);
+
+				Z3_ast args_y[] = {dest_start_symbols->y.ast, dest_end_symbols->y.ast};
+				Z3_ast sum_y = Z3_mk_add(ctx, 2, args_y);
+
+				Z3_ast two_y = Z3_mk_int64(ctx, 2, int_sort);
+
+				// Note this has the expected rounding behaviour as it operates on ints and not
+				// reals!
+				Z3_ast div_y = Z3_mk_div(ctx, sum_y, two_y);
+
+				Z3_ast y_res = Z3_mk_eq(ctx, src_symbols->y.ast, div_y);
+
+				Z3_solver_assert(ctx, solver, y_res);
+
+				break;
+			}
+
+			default: {
+				ABORT_WITH_MESSAGE("invalid line type");
+			}
+		}
+	}
+
+	// 6. Check satisfiability
+	Z3_lbool result = Z3_solver_check(ctx, solver);
+
+	if(result == Z3_L_TRUE) {
+		// 7. Retrieve model
+		Z3_model model = Z3_solver_get_model(ctx, solver);
+		fprintf(stderr, "MODEL:\n%s\n", Z3_model_to_string(ctx, model));
+
+		// now process each entry and add a value if needed
+		for(size_t i = 0; i < TVEC_LENGTH(LineIdx, *to_process); ++i) {
+
+			const LineIdx idx = TVEC_AT(LineIdx, *to_process, i);
+
+			const Line line = TVEC_AT(Line, *lines, idx.idx);
+
+			switch(line.type) {
+				case LineTypeAbs: {
+					ABORT_WITH_MESSAGE("an abs line should never end here");
+				}
+				case LineTypeRel: {
+					const LineRel* rel = &(line.data.rel);
+
+					{
+						const Z3SymbolsInfo* src_symbols =
+						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(rel->src));
+
+						add_value_for_symbols(map, &ctx, &model, &(rel->src), src_symbols);
+					}
+
+					{
+						const Z3SymbolsInfo* dest_symbols =
+						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(rel->rel_to));
+
+						add_value_for_symbols(map, &ctx, &model, &(rel->rel_to), dest_symbols);
+					}
+
+					break;
+				}
+				case LineTypeBtw: {
+					const LineBtw* btw = &(line.data.btw);
+
+					{
+						const Z3SymbolsInfo* src_symbols =
+						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->src));
+
+						add_value_for_symbols(map, &ctx, &model, &(btw->src), src_symbols);
+					}
+
+					{
+
+						const Z3SymbolsInfo* dest_start_symbols =
+						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_start));
+
+						add_value_for_symbols(map, &ctx, &model, &(btw->dest_start),
+						                      dest_start_symbols);
+					}
+
+					{
+						const Z3SymbolsInfo* dest_end_symbols =
+						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_end));
+
+						add_value_for_symbols(map, &ctx, &model, &(btw->dest_end),
+						                      dest_end_symbols);
+					}
+
+					break;
+				}
+
+				default: {
+					ABORT_WITH_MESSAGE("invalid line type");
+				}
+			}
+		}
+
+		*to_process = TVEC_EMPTY(LineIdx);
+
+	} else if(result == Z3_L_FALSE) {
+		ABORT_WITH_MESSAGE("Z3 error: not solveable");
+	} else {
+		ABORT_WITH_MESSAGE("Z3 error: UNKNOWN");
+	}
+
+	// 8. Cleanup
+	Z3_solver_dec_ref(ctx, solver);
+	Z3_del_context(ctx);
+}
+#endif
+
 static void find_more_results(NodeMap* map, LineIdxArray* to_process, const LineArray* lines) {
 
 	// for our custom example this is the reasoning
@@ -671,7 +1027,16 @@ static void find_more_results(NodeMap* map, LineIdxArray* to_process, const Line
 
 		if(!progress) {
 			// in part 2 we need to resolve ALL nodes
+
+			fprintf(stderr, "remaining nodes: %zu\n", TVEC_LENGTH(LineIdx, *to_process));
+
+#ifdef _AOC_2026_DAY_07_HAVE_Z3
+			try_solving_with_z3(map, to_process, lines);
+#else
+			// TODO: solve ourselves, if we have the will to do that xD
 			ABORT_WITH_MESSAGE("deadlock on trying to resolve all nodes");
+#endif
+
 			break;
 		}
 	}
@@ -872,7 +1237,7 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 
 	tstr str = tstr_from("");
 
-	TStrResult res = tstr_fmt(&str, UINT64_T_FMT "," UINT64_T_FMT, entry->pos.x, entry->pos.y);
+	TStrResult res = tstr_fmt(&str, INT64_T_FMT "," INT64_T_FMT, entry->pos.x, entry->pos.y);
 
 	if(res != TStrResultOk) {
 		ABORT_WITH_MESSAGE("octal string from number error");

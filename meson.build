@@ -68,10 +68,11 @@ compile_flags += [
     '-DVERSION_STRING=' + meson.project_version(),
 ]
 
+
 executable(
     'aoc',
     src_files,
     dependencies: deps,
-    cpp_args: compile_flags,
+    c_args: compile_flags,
     include_directories: inc_dirs,
 )
