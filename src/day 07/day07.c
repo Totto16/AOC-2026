@@ -640,6 +640,11 @@ static bool try_resolve_line_part2(NodeMap* map, const Line* line) {
 
 	#include <z3.h>
 
+__attribute__((destructor)) void z3_cleanup() {
+	Z3_reset_memory();
+	Z3_finalize_memory();
+}
+
 typedef struct {
 	tstr str;
 	Z3_ast ast;
@@ -659,13 +664,13 @@ TMAP_DEFINE_AND_IMPLEMENT_MAP_TYPE(NodeName, node_name, Z3SymbolsInfo, Z3SymbolM
 
 typedef TMAP_TYPENAME_MAP(Z3SymbolMapImpl) Z3SymbolMap;
 
-static const Z3SymbolsInfo* get_node_symbol_for(Z3SymbolMap* map, const Z3_sort* int_sort,
-                                                Z3_context* ctx, const NodeName* name) {
+static Z3SymbolsInfo get_node_symbol_for(Z3SymbolMap* map, const Z3_sort* int_sort, Z3_context* ctx,
+                                         const NodeName* name) {
 
 	const Z3SymbolsInfo* entry = TMAP_GET(Z3SymbolMapImpl, map, *name);
 
 	if(entry != NULL) {
-		return entry;
+		return *entry;
 	}
 
 	Z3SymbolsInfo info = {};
@@ -716,7 +721,7 @@ static const Z3SymbolsInfo* get_node_symbol_for(Z3SymbolMap* map, const Z3_sort*
 		ABORT_WITH_MESSAGE("invalid insert");
 	}
 
-	return entry2;
+	return *entry2;
 }
 
 static void add_value_for_symbols(NodeMap* map, Z3_context* ctx, Z3_model* model,
@@ -786,6 +791,30 @@ static void add_value_for_symbols(NodeMap* map, Z3_context* ctx, Z3_model* model
 	return result;
 }
 
+static void free_z3_symbol_info(Z3SymbolInfo* info) {
+	tstr_free(&(info->str));
+}
+
+static void free_z3_symbols_info(Z3SymbolsInfo* info) {
+	free_z3_symbol_info(&(info->x));
+	free_z3_symbol_info(&(info->y));
+}
+
+static void free_z3_symbols(Z3SymbolMap* map) {
+
+	TMAP_TYPENAME_ITER(Z3SymbolMapImpl)
+	iter = TMAP_ITER_INIT(Z3SymbolMapImpl, map);
+
+	TMAP_TYPENAME_ENTRY(Z3SymbolMapImpl) value;
+
+	while(TMAP_ITER_NEXT(Z3SymbolMapImpl, &iter, &value)) {
+
+		free_z3_symbols_info(&value.value);
+	}
+
+	TMAP_FREE(Z3SymbolMapImpl, map);
+}
+
 static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const LineArray* lines) {
 
 	// 1. Create Z3 context
@@ -812,16 +841,15 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 
 	while(TMAP_ITER_NEXT(NodeMapImplD7, &iter, &value)) {
 
-		const Z3SymbolsInfo* node_symbols =
-		    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &value.key);
+		Z3SymbolsInfo node_symbols = get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &value.key);
 
 		Z3_ast pos_x = Z3_mk_int64(ctx, value.value.pos.x, int_sort);
-		Z3_ast x_res = Z3_mk_eq(ctx, node_symbols->x.ast, pos_x);
+		Z3_ast x_res = Z3_mk_eq(ctx, node_symbols.x.ast, pos_x);
 
 		Z3_solver_assert(ctx, solver, x_res);
 
 		Z3_ast pos_y = Z3_mk_int64(ctx, value.value.pos.y, int_sort);
-		Z3_ast y_res = Z3_mk_eq(ctx, node_symbols->y.ast, pos_y);
+		Z3_ast y_res = Z3_mk_eq(ctx, node_symbols.y.ast, pos_y);
 
 		Z3_solver_assert(ctx, solver, y_res);
 	}
@@ -841,10 +869,10 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 			case LineTypeRel: {
 				const LineRel* rel = &(line.data.rel);
 
-				const Z3SymbolsInfo* src_symbols =
+				const Z3SymbolsInfo src_symbols =
 				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(rel->src));
 
-				const Z3SymbolsInfo* dest_symbols =
+				const Z3SymbolsInfo dest_symbols =
 				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(rel->rel_to));
 
 				// src = dest + rel
@@ -852,10 +880,10 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 				{
 					Z3_ast rel_x = Z3_mk_int64(ctx, rel->rel_x, int_sort);
 
-					Z3_ast args_x[] = {dest_symbols->x.ast, rel_x};
+					Z3_ast args_x[] = {dest_symbols.x.ast, rel_x};
 					Z3_ast sum_x = Z3_mk_add(ctx, 2, args_x);
 
-					Z3_ast x_res = Z3_mk_eq(ctx, src_symbols->x.ast, sum_x);
+					Z3_ast x_res = Z3_mk_eq(ctx, src_symbols.x.ast, sum_x);
 
 					Z3_solver_assert(ctx, solver, x_res);
 				}
@@ -863,10 +891,10 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 				{
 					Z3_ast rel_y = Z3_mk_int64(ctx, rel->rel_y, int_sort);
 
-					Z3_ast args_y[] = {dest_symbols->y.ast, rel_y};
+					Z3_ast args_y[] = {dest_symbols.y.ast, rel_y};
 					Z3_ast sum_y = Z3_mk_add(ctx, 2, args_y);
 
-					Z3_ast y_res = Z3_mk_eq(ctx, src_symbols->y.ast, sum_y);
+					Z3_ast y_res = Z3_mk_eq(ctx, src_symbols.y.ast, sum_y);
 
 					Z3_solver_assert(ctx, solver, y_res);
 				}
@@ -876,19 +904,19 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 			case LineTypeBtw: {
 				const LineBtw* btw = &(line.data.btw);
 
-				const Z3SymbolsInfo* src_symbols =
+				Z3SymbolsInfo src_symbols =
 				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->src));
 
-				const Z3SymbolsInfo* dest_start_symbols =
+				Z3SymbolsInfo dest_start_symbols =
 				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_start));
 
-				const Z3SymbolsInfo* dest_end_symbols =
+				Z3SymbolsInfo dest_end_symbols =
 				    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_end));
 
 				// src = (start + end) / 2
 
 				{
-					Z3_ast args_x[] = {dest_start_symbols->x.ast, dest_end_symbols->x.ast};
+					Z3_ast args_x[] = {dest_start_symbols.x.ast, dest_end_symbols.x.ast};
 					Z3_ast sum_x = Z3_mk_add(ctx, 2, args_x);
 
 					Z3_ast two_x = Z3_mk_int64(ctx, 2, int_sort);
@@ -897,13 +925,13 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 					// not reals!
 					Z3_ast div_x = Z3_mk_div(ctx, sum_x, two_x);
 
-					Z3_ast x_res = Z3_mk_eq(ctx, src_symbols->x.ast, div_x);
+					Z3_ast x_res = Z3_mk_eq(ctx, src_symbols.x.ast, div_x);
 
 					Z3_solver_assert(ctx, solver, x_res);
 				}
 
 				{
-					Z3_ast args_y[] = {dest_start_symbols->y.ast, dest_end_symbols->y.ast};
+					Z3_ast args_y[] = {dest_start_symbols.y.ast, dest_end_symbols.y.ast};
 					Z3_ast sum_y = Z3_mk_add(ctx, 2, args_y);
 
 					Z3_ast two_y = Z3_mk_int64(ctx, 2, int_sort);
@@ -913,7 +941,7 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 
 					Z3_ast div_y = Z3_mk_div(ctx, sum_y, two_y);
 
-					Z3_ast y_res = Z3_mk_eq(ctx, src_symbols->y.ast, div_y);
+					Z3_ast y_res = Z3_mk_eq(ctx, src_symbols.y.ast, div_y);
 
 					Z3_solver_assert(ctx, solver, y_res);
 				}
@@ -926,8 +954,6 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 			}
 		}
 	}
-
-	Z3_solver_inc_ref(ctx, solver);
 
 	// 6. Check satisfiability
 	Z3_solver_inc_ref(ctx, solver);
@@ -945,15 +971,15 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 
 			NodeName final_node = (NodeName){.name = TSTR_VIEW_LIT("X")};
 
-			const Z3SymbolsInfo* final_symbols =
+			Z3SymbolsInfo final_symbols =
 			    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &final_node);
 
 			{ // Evaluate x
 				Z3_ast value_x;
-				Z3_model_eval(ctx, model, final_symbols->x.ast, true, &value_x);
+				Z3_model_eval(ctx, model, final_symbols.x.ast, true, &value_x);
 
 				// Block this value: x != value
-				Z3_ast block_x = Z3_mk_not(ctx, Z3_mk_eq(ctx, final_symbols->x.ast, value_x));
+				Z3_ast block_x = Z3_mk_not(ctx, Z3_mk_eq(ctx, final_symbols.x.ast, value_x));
 
 				// Add blocking constraint
 				Z3_solver_assert(ctx, solver, block_x);
@@ -961,14 +987,16 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 
 			{ // Evaluate y
 				Z3_ast value_y;
-				Z3_model_eval(ctx, model, final_symbols->y.ast, true, &value_y);
+				Z3_model_eval(ctx, model, final_symbols.y.ast, true, &value_y);
 
 				// Block this value: y != value
-				Z3_ast block_y = Z3_mk_not(ctx, Z3_mk_eq(ctx, final_symbols->y.ast, value_y));
+				Z3_ast block_y = Z3_mk_not(ctx, Z3_mk_eq(ctx, final_symbols.y.ast, value_y));
 
 				// Add blocking constraint
 				Z3_solver_assert(ctx, solver, block_y);
 			}
+
+			Z3_model_dec_ref(ctx, model);
 
 			// Check for another solution
 			Z3_lbool result = Z3_solver_check(ctx, solver);
@@ -977,7 +1005,7 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 
 				Z3_model model2 = Z3_solver_get_model(ctx, solver);
 				Z3_model_inc_ref(ctx, model2);
-
+				Z3_model_dec_ref(ctx, model2);
 				ABORT_WITH_MESSAGE("Z3 error: Multiple solutions");
 
 			} else if(result == Z3_L_FALSE) {
@@ -986,9 +1014,9 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 			} else {
 				ABORT_WITH_MESSAGE("Z3 error: Could not determine uniqueness");
 			}
-
-			Z3_model_dec_ref(ctx, model);
 		}
+
+		Z3_model_dec_ref(ctx, model);
 
 		// now process each entry and add a value if needed
 		for(size_t i = 0; i < TVEC_LENGTH(LineIdx, *to_process); ++i) {
@@ -1005,17 +1033,17 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 					const LineRel* rel = &(line.data.rel);
 
 					{
-						const Z3SymbolsInfo* src_symbols =
+						const Z3SymbolsInfo src_symbols =
 						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(rel->src));
 
-						add_value_for_symbols(map, &ctx, &model, &(rel->src), src_symbols);
+						add_value_for_symbols(map, &ctx, &model, &(rel->src), &src_symbols);
 					}
 
 					{
-						const Z3SymbolsInfo* dest_symbols =
+						const Z3SymbolsInfo dest_symbols =
 						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(rel->rel_to));
 
-						add_value_for_symbols(map, &ctx, &model, &(rel->rel_to), dest_symbols);
+						add_value_for_symbols(map, &ctx, &model, &(rel->rel_to), &dest_symbols);
 					}
 
 					break;
@@ -1024,27 +1052,27 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 					const LineBtw* btw = &(line.data.btw);
 
 					{
-						const Z3SymbolsInfo* src_symbols =
+						const Z3SymbolsInfo src_symbols =
 						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->src));
 
-						add_value_for_symbols(map, &ctx, &model, &(btw->src), src_symbols);
+						add_value_for_symbols(map, &ctx, &model, &(btw->src), &src_symbols);
 					}
 
 					{
 
-						const Z3SymbolsInfo* dest_start_symbols =
+						const Z3SymbolsInfo dest_start_symbols =
 						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_start));
 
 						add_value_for_symbols(map, &ctx, &model, &(btw->dest_start),
-						                      dest_start_symbols);
+						                      &dest_start_symbols);
 					}
 
 					{
-						const Z3SymbolsInfo* dest_end_symbols =
+						const Z3SymbolsInfo dest_end_symbols =
 						    get_node_symbol_for(&z3_symbols, &int_sort, &ctx, &(btw->dest_end));
 
 						add_value_for_symbols(map, &ctx, &model, &(btw->dest_end),
-						                      dest_end_symbols);
+						                      &dest_end_symbols);
 					}
 
 					break;
@@ -1056,6 +1084,7 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 			}
 		}
 
+		tvec_free_LineIdx(to_process);
 		*to_process = TVEC_EMPTY(LineIdx);
 
 	} else if(result == Z3_L_FALSE) {
@@ -1064,9 +1093,13 @@ static void try_solving_with_z3(NodeMap* map, LineIdxArray* to_process, const Li
 		ABORT_WITH_MESSAGE("Z3 error: UNKNOWN");
 	}
 
+	Z3_solver_dec_ref(ctx, solver);
+
 	// 8. Cleanup
 	Z3_solver_dec_ref(ctx, solver);
 	Z3_del_context(ctx);
+
+	free_z3_symbols(&z3_symbols);
 }
 #endif
 
@@ -1238,6 +1271,19 @@ static void find_results_part1(NodeMap* map, LineIdxArray* to_process, const Lin
 	}
 }
 
+static void free_lines(LineArray* lines) {
+	TVEC_FREE(Line, lines);
+}
+
+static void free_line_idx(LineIdxArray* lines) {
+
+	TVEC_FREE(LineIdx, lines);
+}
+
+static void free_node_map(NodeMap* map) {
+	TMAP_FREE(NodeMapImplD7, map);
+}
+
 static DayResult solve_day07(const tstr* input, const bool is_example, const DayPart part) {
 
 	LineArray lines = TVEC_EMPTY(Line);
@@ -1341,6 +1387,9 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 	}
 
 	// TODO: free here
+	free_lines(&lines);
+	free_line_idx(&to_process);
+	free_node_map(&map);
 
 	UNUSED(is_example);
 
