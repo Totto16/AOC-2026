@@ -35,7 +35,7 @@ TSTR_FUN_ATTRIBUTES TSTR_NODISCARD bool tstr_view_to_int64_t(tstr_view view, int
 		return false;
 	}
 
-	int sign = 1;
+	int64_t sign = 1;
 	size_t i = 0;
 
 	if(view.data[0] == '-') {

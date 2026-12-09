@@ -387,9 +387,43 @@ static Line parse_line_from_str(tstr_view input) {
 		if(sub_state != 3) {
 			return (Line){.type = LineTypeMax, .data = {}};
 		}
+	} else if(result.type == LineTypeBtw) {
+		if(sub_state != 2) {
+			return (Line){.type = LineTypeMax, .data = {}};
+		}
 	}
 
 	return result;
+}
+
+[[maybe_unused]] static void print_line(FILE* stream, const Line* line) {
+	switch(line->type) {
+		case LineTypeAbs: {
+			fprintf(stream, "abs " TSTR_FMT " " UINT64_T_FMT "," UINT64_T_FMT,
+			        TSV_FMT_ARGS(line->data.abs.src.name), line->data.abs.x, line->data.abs.y);
+
+			break;
+		}
+		case LineTypeRel: {
+			fprintf(stream, "rel " TSTR_FMT " " INT64_T_FMT "," INT64_T_FMT " to " TSTR_FMT,
+			        TSV_FMT_ARGS(line->data.rel.src.name), line->data.rel.rel_x,
+			        line->data.rel.rel_y, TSV_FMT_ARGS(line->data.rel.rel_to.name));
+
+			break;
+		}
+		case LineTypeBtw: {
+			fprintf(stream, "btw " TSTR_FMT " -> " TSTR_FMT " and " TSTR_FMT,
+			        TSV_FMT_ARGS(line->data.btw.src.name),
+			        TSV_FMT_ARGS(line->data.btw.dest_start.name),
+			        TSV_FMT_ARGS(line->data.btw.dest_end.name));
+
+			break;
+		}
+
+		default: {
+			ABORT_WITH_MESSAGE("invalid line type");
+		}
+	}
 }
 
 static DayResult solve_day07(const tstr* input, const bool is_example, const DayPart part) {
@@ -414,6 +448,10 @@ static DayResult solve_day07(const tstr* input, const bool is_example, const Day
 		if(line.type >= LineTypeMax) {
 			ABORT_WITH_MESSAGE("invalid input");
 		}
+
+		fprintf(stderr, "Parsed line: ");
+		print_line(stderr, &line);
+		fprintf(stderr, "\n");
 	}
 
 	UNUSED(is_example);

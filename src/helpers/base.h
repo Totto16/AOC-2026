@@ -137,10 +137,12 @@ bool can_run_day_by_number(size_t num);
 
 #define UINT64_T_FMT "%" PRIu64
 
+#define INT64_T_FMT "%" PRId64
+
 #define SIZE_T_FMT "%zu"
 
 #define DAY_RESULT_FMT FPRINTF_CUSTOM_FMT
 
-#define DAY_RESULT_NUMBER_FMT "%" PRId64
+#define DAY_RESULT_NUMBER_FMT INT64_T_FMT
 
 DEFINE_COLOR_CUSTOM_FORMATTER(DayResult);
