@@ -643,6 +643,17 @@ static bool try_resolve_line_part2(NodeMap* map, const Line* line) {
 __attribute__((destructor)) void z3_cleanup() {
 	Z3_reset_memory();
 	Z3_finalize_memory();
+
+	// see also: https://github.com/Z3Prover/z3/pull/12059
+
+	// z3 always leaks some memory :(
+	/// (Why don'Ät the correctly statically allcoate it????)
+	// (src/util/memory_manager.cpp:57)
+
+	// and in finalize ->
+	// we leak the mutex since we need it to be always live since memory may
+	// be reinitialized again
+	// delete g_memory_mux;
 }
 
 typedef struct {
