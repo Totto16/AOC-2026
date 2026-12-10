@@ -41,23 +41,9 @@ jobs:
 
       - name: Setup Custom clang-tidy
         run: |
-          echo "TODO"
-        
-        #wget https://apt.totto.lt/built/static/clang-tidy-22-custom-build.tar.gz
-        #wget https://apt.totto.lt/built/static/clang-tidy-22-custom-build.sha256
-
-        #cat ./clang-tidy-22-custom-build.sha256 | sha256sum --check --strict -
-
-        #tar xvzf clang-tidy-22-custom-build.tar.gz
-
-        #sudo mkdir -p /opt/clang-22-custom/
-        #sudo mv ./clang-tidy /opt/clang-22-custom/
-        #sudo chmod +x /opt/clang-22-custom/clang-tidy
-
-        #sudo rm /usr/bin/clang-tidy
-        #sudo rm /usr/bin/clang-tidy-22
-        #sudo ln -sv /opt/clang-22-custom/clang-tidy /usr/bin/clang-tidy-22
-
+          wget https://github.com/Totto16/totto-custom-clang-tidy-module/releases/download/nightly/download-plugin.sh
+          chmod +x download-plugin.sh
+          sudo ./download-plugin.sh 22
 
       - name: Prepare compile_commands.json
         run: |
@@ -66,10 +52,10 @@ jobs:
 
           meson setup build -Dbuildtype=release --fatal-meson-warnings
 
-    #TODO: wait for this to work correctly, see https://github.com/llvm/llvm-project/pull/192260
-    #  - name: Verify clang-tidy
-    #    run: |
-    #      clang-tidy-22 --experimental-custom-checks --verify-config
+      #TODO: wait for this to work correctly, see https://github.com/llvm/llvm-project/pull/192260
+      #  - name: Verify clang-tidy
+      #    run: |
+      #      clang-tidy-22 -load TottoTidyModule.so --experimental-custom-checks --verify-config
 
       - uses: cpp-linter/cpp-linter-action@v2
         id: linter
@@ -87,7 +73,7 @@ jobs:
           step-summary: true
           file-annotations: true
           ignore: subprojects|build|src/template
-          extra-args: "--experimental-custom-checks"
+          extra-args: "--experimental-custom-checks -load TottoTidyModule.so"
 
       - name: Fail CI run if linter checks failed
         if: steps.linter.outputs.checks-failed != 0
