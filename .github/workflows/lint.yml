@@ -39,7 +39,7 @@ jobs:
           echo "CC=clang-22" >> "$GITHUB_ENV"
           echo "CXX=clang++-22" >> "$GITHUB_ENV"
 
-      - name: Setup Custom clang-tidy
+      - name: Setup custom clang-tidy plugin
         run: |
           wget https://github.com/Totto16/totto-custom-clang-tidy-module/releases/download/nightly/download-plugin.sh
           chmod +x download-plugin.sh
